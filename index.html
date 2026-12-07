@@ -23,6 +23,8 @@
   --p-tint: #dcebf7;
   --e: #b43a2d;
   --e-tint: #f6dedb;
+  --f: #0f8a86;
+  --f-tint: #d6efed;
   --n: #7a8696;
   --n-tint: #eceff3;
   --gold: #8f630f;
@@ -33,6 +35,7 @@
   --accent: #1d6fb5;
   --on-accent: #ffffff;
   --on-e: #ffffff;
+  --on-f: #ffffff;
   --veil: rgba(24, 34, 46, 0.55);
   --display: 'Philosopher', Georgia, 'Times New Roman', serif;
   --body: 'PT Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -40,16 +43,16 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0f151c; --surface: #17202a; --fg: #e5ebf2; --muted: #93a1b2; --line: #2a3745;
-    --p: #5aa9e6; --p-tint: #16304a; --e: #f0806f; --e-tint: #432120; --n: #8896a8; --n-tint: #1b2430;
-    --gold: #e3b657; --wood: #9cc45b; --iron: #a9b8ca; --win: #4cc27f; --lose: #f0806f; --accent: #5aa9e6; --on-accent: #0b1620; --on-e: #1a0b09;
+    --p: #5aa9e6; --p-tint: #16304a; --e: #f0806f; --e-tint: #432120; --f: #4fd1c5; --f-tint: #123a38; --n: #8896a8; --n-tint: #1b2430;
+    --gold: #e3b657; --wood: #9cc45b; --iron: #a9b8ca; --win: #4cc27f; --lose: #f0806f; --accent: #5aa9e6; --on-accent: #0b1620; --on-e: #1a0b09; --on-f: #04201e;
     --veil: rgba(4, 8, 12, 0.7);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0f151c; --surface: #17202a; --fg: #e5ebf2; --muted: #93a1b2; --line: #2a3745;
-  --p: #5aa9e6; --p-tint: #16304a; --e: #f0806f; --e-tint: #432120; --n: #8896a8; --n-tint: #1b2430;
-  --gold: #e3b657; --wood: #9cc45b; --iron: #a9b8ca; --win: #4cc27f; --lose: #f0806f; --accent: #5aa9e6; --on-accent: #0b1620; --on-e: #1a0b09;
+  --p: #5aa9e6; --p-tint: #16304a; --e: #f0806f; --e-tint: #432120; --f: #4fd1c5; --f-tint: #123a38; --n: #8896a8; --n-tint: #1b2430;
+  --gold: #e3b657; --wood: #9cc45b; --iron: #a9b8ca; --win: #4cc27f; --lose: #f0806f; --accent: #5aa9e6; --on-accent: #0b1620; --on-e: #1a0b09; --on-f: #04201e;
   --veil: rgba(4, 8, 12, 0.7);
   color-scheme: dark;
 }
@@ -146,6 +149,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .mk { position: absolute; transform: translate(-50%, -50%); min-width: 26px; text-align: center; padding: 1px 7px; border-radius: 12px; font-weight: 700; font-size: 0.78rem; line-height: 1.3; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); font-variant-numeric: tabular-nums; }
 .mk.p { background: var(--p); color: var(--on-accent); }
 .mk.e { background: var(--e); color: var(--on-e); }
+.mk.f { background: var(--f); color: var(--on-f); }
 .mk.back { opacity: 0.85; }
 .cell {
   position: relative; aspect-ratio: 1; min-width: 0;
@@ -157,10 +161,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .cell.lair { border: 2px dashed var(--n); background: var(--n-tint); }
 .cell.o-p { background: var(--p-tint); border: 2px solid var(--p); }
 .cell.o-e { background: var(--e-tint); border: 2px solid var(--e); }
+.cell.o-f { background: var(--f-tint); border: 2px solid var(--f); }
 .cell .ico { width: 22px; height: 22px; color: var(--n); flex: none; }
 .cell.empty .ico { opacity: 0; }
 .cell.o-p .ico { color: var(--p); }
 .cell.o-e .ico { color: var(--e); }
+.cell.o-f .ico { color: var(--f); }
 .cell .cnt { font-family: var(--display); font-weight: 700; font-size: 1.25rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .stick .cell .nm { display: none; }
 .stick .cell { padding: 3px 1px 2px; border-radius: 8px; }
@@ -173,6 +179,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .cell.hold .ico { color: var(--gold); }
 .cell.hold.o-p { border: 2px solid var(--p); background: var(--p-tint); }
 .cell.hold.o-e { border: 2px solid var(--e); background: var(--e-tint); }
+.cell.hold.o-f { border: 2px solid var(--f); background: var(--f-tint); }
 .cell.cap::after { content: '★'; position: absolute; top: 1px; right: 4px; font-size: 0.7rem; color: var(--gold); }
 .mini { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
 .cell { isolation: isolate; }
@@ -192,6 +199,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .cell .ico { filter: drop-shadow(0 1px 1px rgba(255,255,255,.7)); }
 .cell.o-p { box-shadow: 0 0 0 1px rgba(255,255,255,.4), 0 2px 5px rgba(40,110,190,.45), inset 0 0 12px rgba(40,110,190,.28); }
 .cell.o-e { box-shadow: 0 0 0 1px rgba(255,255,255,.4), 0 2px 5px rgba(190,60,50,.45), inset 0 0 12px rgba(190,60,50,.28); }
+.cell.o-f { box-shadow: 0 0 0 1px rgba(255,255,255,.4), 0 2px 5px rgba(15,138,134,.45), inset 0 0 12px rgba(15,138,134,.28); }
 .cell.lair { box-shadow: 0 2px 3px rgba(0,0,0,.25), inset 0 0 14px rgba(20,24,34,.38); }
 .mk { box-shadow: 0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35); border: 1px solid rgba(255,255,255,.45); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell .cnt { text-shadow: 0 1px 2px rgba(0,0,0,.8); } :root:not([data-theme="light"]) .cell .ico { filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); } }
@@ -203,6 +211,33 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .cell .bdg svg { width: 9px; height: 9px; flex: none; }
 .cell .bd-b { left: 2px; top: 38%; background: #2e9d4f; }
 .cell .bd-q { right: 2px; top: 38%; background: #c9791c; }
+.cell .bd-l { left: 2px; top: 38%; background: #8f1f17; }
+.cell .bd-h { left: 2px; top: 38%; background: #c79a12; }
+.cell.lair { border: 2px dashed #b3382c; }
+.cell.lair .cnt { color: #a8231a; }
+.cell.hold:not(.o-p):not(.o-e):not(.o-f) { border: 2px dotted #d4a514; }
+.cell.hold:not(.o-p):not(.o-e):not(.o-f) .cnt { color: #8a6500; }
+:root[data-theme="dark"] .cell.lair .cnt { color: #ff9a8c; } :root[data-theme="dark"] .cell.hold:not(.o-p):not(.o-e):not(.o-f) .cnt { color: #ffd466; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.lair .cnt { color: #ff9a8c; } :root:not([data-theme="light"]) .cell.hold:not(.o-p):not(.o-e):not(.o-f) .cnt { color: #ffd466; } }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78rem; color: var(--muted); align-items: center; }
+.legend .lg { display: inline-flex; align-items: center; gap: 4px; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; box-sizing: border-box; }
+.legend .l-c { border: 2px solid var(--p); background: var(--p-tint); }
+.legend .l-h { border: 2px dotted #d4a514; background: rgba(235,185,40,.35); }
+.legend .l-m { border: 2px dashed #b3382c; background: rgba(120,28,22,.4); }
+.legend .l-e { border: 2px solid var(--e); background: var(--e-tint); }
+.legend .l-f { border: 2px solid var(--f); background: var(--f-tint); }
+.toasts { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%); width: min(92vw, 460px); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border-radius: 10px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-left: 6px solid #3a7bd5; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-size: 0.92rem; animation: tin .25s ease-out; }
+.toast b { font-size: 0.7rem; text-transform: uppercase; letter-spacing: .08em; color: #3a7bd5; }
+.toast.good { border-left-color: #2e9d4f; } .toast.good b { color: #2e9d4f; }
+.toast.bad { border-left-color: #c8322a; } .toast.bad b { color: #c8322a; }
+@media (min-aspect-ratio: 1/1) and (min-width: 560px) { .toasts { left: auto; right: max(8px, env(safe-area-inset-right, 0px)); transform: none; width: min(46vw, 440px); } }
+@keyframes tin { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.fxbar { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.fxc { font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; color: #fff; }
+.fxc.good { background: #2e9d4f; } .fxc.bad { background: #c8322a; }
+
 @media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 620px) {
   .app { max-width: 1560px; --cs: clamp(70px, calc((100dvh - 130px) / 5), 138px); grid-template-columns: calc(5 * var(--cs) + 20px + 150px) minmax(0, 1fr); }
   .stick { grid-template-columns: auto 142px; }
@@ -258,10 +293,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .march { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
 .march:first-of-type { border-top: 0; }
 .march.e span:first-child { color: var(--e); }
+.march.f span:first-child { color: var(--f); }
 
 .log { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
 .log li { padding-left: 10px; border-left: 3px solid var(--p); }
 .log li.e { border-color: var(--e); }
+.log li.f { border-color: var(--f); }
 .log li.n { border-color: var(--line); color: var(--muted); }
 details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 details summary { cursor: pointer; font-weight: 700; }
@@ -286,6 +323,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 @media (prefers-reduced-motion: no-preference) { .mk { transition: left 0.1s linear, top 0.1s linear; } }
 </style>
 
+<div class="toasts" id="toasts" aria-live="assertive"></div>
 </head>
 <body>
 <div class="app">
@@ -317,6 +355,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <div class="armies" id="armies" aria-hidden="true"></div>
   </div>
   </div>
+  <div class="fxbar" id="fxbar" hidden></div>
+  <div class="legend" aria-label="Обозначения на карте"><span class="lg"><i class="l-c"></i>Город</span><span class="lg"><i class="l-h"></i>Владение: можно захватить</span><span class="lg"><i class="l-m"></i>Монстры: можно ограбить</span><span class="lg" id="lg-e"><i class="l-e"></i>Противник</span><span class="lg" id="lg-f" hidden><i class="l-f"></i>Бирюзовые</span></div>
   <div class="hintbox" id="hint" hidden></div>
   <div class="panel" id="marches" hidden></div>
   <div class="panel" id="panel"></div>
@@ -336,6 +376,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <li>С полководцев и со стражей руин (боссов, они сильнее обычных логов) падают артефакты: каждый даёт герою навсегда +4% к атаке и +3% к добыче.</li>
       <li>В столице (с 2 уровня) можно изучать технологии: бонусы к доходам, обороне, атаке и скорости. Осадная мастерская помогает штурмовать города со стенами и башнями. Эльфы: сильные лучники, много дерева, а герой лечит часть потерь армии.</li>
       <li>Иногда случаются события: караван, урожай, засуха, бандиты, эпидемия. Башня защищает от бандитов.</li>
+      <li>Во владении, которое вы захватили, можно построить стену и башню (они усиливают охрану и пропадают вместе с владением). Гарнизон владения можно вернуть в любой свой город кнопкой в его карточке.</li>
+      <li>Режимы на троих: в третьем углу карты появляется ещё один бот (бирюзовый). «Союз ботов»: красный и бирюзовый друг с другом не воюют, бьют только вас. «Каждый за себя»: воюют все со всеми. Столица уничтоженного бота выводит его из игры, вы выигрываете, когда выбиты все боты, и проигрываете, когда падает ваша столица.</li>
       <li>Партия сохраняется сама, продолжить можно с начального экрана.</li>
       <li>Армия после возвращения отдыхает 30 секунд и в это время в поход не идёт.</li>
       <li>Герой идёт в поход вместе с армией и усиливает её атаку и добычу. Если он погиб, воскресить его можно только в столице, за время и ресурсы.</li>
@@ -350,7 +392,14 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <h2>Малые земли</h2>
     <p>Небольшая стратегия на одного: развивайте город, грабьте логова и уничтожьте города врага, а затем и его столицу раньше, чем он сделает то же с вами.</p>
     <button class="btn wide primary" id="cont" type="button" hidden>Продолжить сохранённую партию</button>
-    <div><div class="small muted" style="margin-bottom:6px">Сложность бота</div>
+    <div><div class="small muted" style="margin-bottom:6px">Режим</div>
+      <div class="diff" role="group" aria-label="Режим игры">
+        <button type="button" data-play="duel" aria-pressed="true">1 на 1</button>
+        <button type="button" data-play="ally" aria-pressed="false">Союз ботов</button>
+        <button type="button" data-play="ffa" aria-pressed="false">Каждый за себя</button>
+      </div>
+      <p class="small muted" id="play-desc" style="margin:6px 0 0"></p></div>
+    <div><div class="small muted" style="margin-bottom:6px">Сложность ботов</div>
       <div class="diff" role="group" aria-label="Сложность">
         <button type="button" data-diff="easy" aria-pressed="false">Лёгкий</button>
         <button type="button" data-diff="normal" aria-pressed="true">Обычный</button>
@@ -376,6 +425,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Режимы на троих: ещё один бот в углу карты, союз ботов против вас или каждый за себя.</li>
+        <li>Во владениях можно строить стену и башню, а гарнизон владения теперь можно вернуть в город.</li>
         <li>Эльфы: третья раса с лучниками, лесом и лечащим героем. Противник теперь случайная другая раса.</li>
         <li>Исследования в столице (с 2 уровня): торговля, инструменты, доспехи, тактика и другие бонусы.</li>
         <li>Осадная мастерская: штурм игнорирует часть стен и башен врага.</li>
@@ -545,7 +596,7 @@ function rates(g, side) {
   });
   var h = ownHold(g, side);
   if (h) r[HOLDS[h.kind].res] += HOLDS[h.kind].rate;
-  var m = side === 'e' ? DIFFS[g.diffId].inc : 1;
+  var m = side !== 'p' ? DIFFS[g.diffId].inc : 1;
   if (g.fx.all && g.fx.all.until > g.t) m *= g.fx.all.mul;
   r.g *= m * (hasTech(g, side, 'trade') ? 1.15 : 1);
   r.i *= m * (g.fx.i && g.fx.i.until > g.t ? g.fx.i.mul : 1) * (hasTech(g, side, 'tools') ? 1.15 : 1);
@@ -573,7 +624,11 @@ function holdLoot(h) {
   o[d.res] = Math.round(d.res === 'i' ? t / 1.5 : t);
   return o;
 }
-function holdGuard(g, h) { return h.owner === 'n' ? h.P : 0.6 * h.P0 + unitPower(g, h.owner, h.gar); }
+function holdGuard(g, h) {
+  if (h.owner === 'n') return h.P;
+  var b = holdB(h);
+  return (0.6 * h.P0 + unitPower(g, h.owner, h.gar)) * (1 + 0.15 * b.wall) + 8 * b.tower;
+}
 function holdValue(h) { var x = holdLoot(h); return x.g + x.w + x.i * 1.5; }
 function heroAtkMul(g, side, def) {
   var L = g.hero[side].lvl;
@@ -592,7 +647,7 @@ function reviveCost(g, side) {
 function forgeMul(g, side) { return (1 + 0.08 * maxB(g, side, 'forge')) * (hasTech(g, side, 'tactics') ? 1.1 : 1); }
 function unitAtk(g, side, k) { return UNITS[k].atk * g.races[side].atk * ((g.races[side].ua || {})[k] || 1) * forgeMul(g, side); }
 function cm(x, y) { return BEATS[x] === y ? COUNTER_UP : BEATS[y] === x ? COUNTER_DOWN : 1; }
-function ev(g, side, text) { g.ev.push({ s: side, t: text }); }
+function ev(g, side, text, fx) { g.ev.push({ s: side, t: text, fx: fx || '' }); }
 function lootText(l) {
   var p = [];
   if (l.g) p.push('+' + l.g + ' золота'); if (l.w) p.push('+' + l.w + ' дерева'); if (l.i) p.push('+' + l.i + ' железа');
@@ -602,6 +657,72 @@ function cityUnits(c) {
   var u = copyU(c.g);
   c.rest.forEach(function (r) { u.sp += r.u.sp; u.cv += r.u.cv; u.ar += r.u.ar; });
   return u;
+}
+
+/* ---- sides, allies, holds ---- */
+/* sides: 'p' you, 'e' red bot, 'f' teal bot (3-player modes). mode: duel | ally (bots allied) | ffa (everyone for himself) */
+function friend(g, a, b) { return a === b || (g.mode === 'ally' && a !== 'p' && b !== 'p' && a !== 'n' && b !== 'n'); }
+function isDead(g, s) { return !!(g.dead && g.dead[s]); }
+function liveSides(g) { return g.sides.filter(function (s) { return !isDead(g, s); }); }
+function foesOf(g, side) { return g.sides.filter(function (s) { return !friend(g, side, s) && !isDead(g, s); }); }
+function pickSide(g) { var l = liveSides(g); return l[Math.floor(Math.random() * l.length)]; }
+function avgPower(g) { var l = liveSides(g), s = 0; l.forEach(function (x) { s += powerOf(g, x); }); return l.length ? s / l.length : 0; }
+function holdB(h) { if (!h.b) h.b = { wall: 0, tower: 0 }; return h.b; }
+function holdById(g, id) { for (var i = 0; i < g.holds.length; i++) if (g.holds[i].id === id) return g.holds[i]; return null; }
+var HBUILD = ['wall', 'tower'], HOLD_BCOST = 0.7;
+function holdCost(key, lvl) { var c = costOf(key, lvl); return { g: r5(c.g * HOLD_BCOST), w: r5(c.w * HOLD_BCOST), i: r5(c.i * HOLD_BCOST) }; }
+function holdBuildCheck(g, side, h, key) {
+  if (g.over) return 'Игра окончена';
+  if (h.owner !== side) return 'Это не ваше владение';
+  if (HBUILD.indexOf(key) < 0) return 'Здесь это не построить';
+  if (h.job) return 'Уже идёт строительство';
+  var L = holdB(h)[key];
+  if (L >= 3) return 'Максимальный уровень';
+  if (h.exp - g.t < BT[L] + 5) return 'Владение истощится раньше';
+  if (!can(g.res[side], holdCost(key, L + 1))) return 'Не хватает ресурсов';
+  return '';
+}
+function startHoldBuild(g, side, h, key) {
+  if (holdBuildCheck(g, side, h, key)) return false;
+  var L = holdB(h)[key];
+  pay(g.res[side], holdCost(key, L + 1));
+  h.job = { key: key, to: L + 1, left: BT[L], total: BT[L] };
+  return true;
+}
+/* send part of a hold garrison back to one of your cities: arrives as reinforcement, no rest */
+function withdrawCheck(g, side, h, u, cityId) {
+  if (g.over) return 'Игра окончена';
+  if (h.owner !== side) return 'Это не ваше владение';
+  var c = cityById(g, cityId);
+  if (!c || c.side !== side || !c.ready) return 'Нет города';
+  if (tot(u) < 1) return 'Нет войск';
+  for (var i = 0; i < UK.length; i++) if (u[UK[i]] > h.gar[UK[i]]) return 'В гарнизоне нет столько войск';
+  if (armiesOf(g, side).length >= MAX_ARMIES) return 'Уже ' + MAX_ARMIES + ' армии в походе';
+  return '';
+}
+function withdrawHold(g, side, h, u, cityId) {
+  u = { sp: Math.min(u.sp, h.gar.sp), cv: Math.min(u.cv, h.gar.cv), ar: Math.min(u.ar, h.gar.ar) };
+  if (withdrawCheck(g, side, h, u, cityId)) return false;
+  var c = cityById(g, cityId), sp = hasTech(g, side, 'march') ? 0.85 : 1, d = dist(h.cell, c.cell);
+  UK.forEach(function (k) { h.gar[k] -= u[k]; });
+  g.armies.push({ id: g.nid++, side: side, home: c.id, state: 'out', ax: cx(h.cell), ay: cy(h.cell), bx: cx(c.cell), by: cy(c.cell),
+    total: d * SPC * sp, left: d * SPC * sp, cell: c.cell, u: copyU(u), hero: false, mode: 'reinforce', loot: { g: 0, w: 0, i: 0 } });
+  return true;
+}
+/* a side loses its capital: all its cities, armies and holds disappear */
+function eliminate(g, victim, killer, reason) {
+  g.dead[victim] = true;
+  g.cities = g.cities.filter(function (c) { return c.side !== victim; });
+  g.armies.forEach(function (a) { if (a.side === victim) a.dead = true; });
+  g.holds = g.holds.filter(function (h) { return h.owner !== victim; });
+  g.bosses.forEach(function (b) { if (b.side === victim) b.dead = true; });
+  var hr = g.hero[victim]; hr.st = 'dead'; hr.city = null; hr.job = null;
+  checkOver(g, killer, reason, victim);
+}
+function checkOver(g, killer, reason, victim) {
+  if (g.over) return;
+  if (isDead(g, 'p')) { g.over = { winner: killer && killer !== 'p' ? killer : (liveSides(g)[0] || 'e'), reason: reason, side: 'p' }; return; }
+  if (!foesOf(g, 'p').length) g.over = { winner: 'p', reason: reason, side: victim };
 }
 
 /* ---- combat ---- */
@@ -653,9 +774,9 @@ function scaleU(u, ratio) {
   return o;
 }
 function enemyMix(g, side) {
-  var s = { sp: 1, cv: 1, ar: 1 }, o = other(side);
-  g.cities.forEach(function (c) { if (c.side === o) UK.forEach(function (k) { s[k] += c.g[k]; }); });
-  g.armies.forEach(function (a) { if (a.side === o) UK.forEach(function (k) { s[k] += a.u[k]; }); });
+  var s = { sp: 1, cv: 1, ar: 1 }, fo = foesOf(g, side);
+  g.cities.forEach(function (c) { if (fo.indexOf(c.side) >= 0) UK.forEach(function (k) { s[k] += c.g[k]; }); });
+  g.armies.forEach(function (a) { if (fo.indexOf(a.side) >= 0) UK.forEach(function (k) { s[k] += a.u[k]; }); });
   var t = s.sp + s.cv + s.ar;
   return { sp: s.sp / t, cv: s.cv / t, ar: s.ar / t };
 }
@@ -674,15 +795,22 @@ function addLair(g, cell, type, P) {
   return l;
 }
 function mkHero() { return { st: 'none', city: null, rest: 0, job: null, lvl: 1, xp: 0, arts: [] }; }
-function newGame(pr, er, diff) {
-  var g = { terrain: genTerrain(), diffId: diff || 'normal', tech: { p: { done: {}, job: null }, e: { done: {}, job: null } }, bosses: [], bossWave: 0, nextBoss: 270 + Math.random() * 40, nextEvent: 200 + Math.random() * 60, fx: { all: null, w: null, i: null }, t: 0, races: { p: RACES[pr], e: RACES[er] }, res: { p: { g: 200, w: 200, i: 40 }, e: { g: 200, w: 200, i: 40 } },
-    cities: [], armies: [], lairs: [], holds: [], hero: { p: mkHero(), e: mkHero() }, nid: 1, nextLair: 40, nextHold: 60, aiT: { p: 1, e: 2 },
-    reserve: { p: { g: 0, w: 0, i: 0 }, e: { g: 0, w: 0, i: 0 } }, over: null, ev: [], stats: { p: { loot: 0, inc: 0 }, e: { loot: 0, inc: 0 } } };
+function newGame(pr, er, diff, mode, fr) {
+  var three = mode === 'ally' || mode === 'ffa', sides = three ? ['p', 'e', 'f'] : ['p', 'e'];
+  var g = { mode: three ? mode : 'duel', sides: sides, dead: {}, terrain: genTerrain(), diffId: diff || 'normal', tech: {}, bosses: [], bossWave: 0, nextBoss: 270 + Math.random() * 40, nextEvent: 200 + Math.random() * 60, fx: { all: null, w: null, i: null }, t: 0,
+    races: { p: RACES[pr], e: RACES[er] }, res: {}, cities: [], armies: [], lairs: [], holds: [], hero: {}, nid: 1, nextLair: 40, nextHold: 60, aiT: {}, reserve: {}, over: null, ev: [], stats: {} };
+  if (three) g.races.f = RACES[fr || er];
+  sides.forEach(function (s) {
+    g.tech[s] = { done: {}, job: null }; g.res[s] = { g: 200, w: 200, i: 40 }; g.hero[s] = mkHero();
+    g.aiT[s] = s === 'p' ? 1 : s === 'e' ? 2 : 2.9; g.reserve[s] = { g: 0, w: 0, i: 0 }; g.stats[s] = { loot: 0, inc: 0 };
+  });
+  if (three) g.terrain[idx(4, 4)] = 'plain';
   var a = mkCity(g, 'p', idx(0, 4), true, true), b = mkCity(g, 'e', idx(4, 0), true, true);
   a.g.sp = 8; b.g.sp = 8;
+  if (three) mkCity(g, 'f', idx(4, 4), true, true).g.sp = 8;
   addLair(g, idx(1, 3), 'den', 5.5);
   addLair(g, idx(3, 1), 'den', 5.5);
-  addLair(g, idx(3, 4), 'cave', 8);
+  if (three) addLair(g, idx(3, 3), 'den', 5.5); else addLair(g, idx(3, 4), 'cave', 8);
   addLair(g, idx(1, 0), 'cave', 8);
   addLair(g, idx(2, 2), 'ruins', 16);
   return g;
@@ -828,11 +956,13 @@ function targetInfo(g, side, cell) {
   if (l) return { kind: 'lair', modes: ['fight'], lock: '' };
   if (h) {
     if (h.owner === side) return { kind: 'hold', modes: ['reinforce'], lock: '' };
+    if (h.owner !== 'n' && friend(g, side, h.owner)) return null;
     var cap = ownHold(g, side) ? 'У вас уже есть владение' : '';
     return { kind: 'hold', modes: cap ? ['plunder'] : ['plunder', 'capture'], lock: cap };
   }
   if (c && c.side === side) return c.ready ? { kind: 'city', modes: ['reinforce'], lock: '' } : null;
   if (c && c.side !== side) {
+    if (friend(g, side, c.side)) return null;
     if (!c.ready || c.guard > 0) return null;
     var modes = ['plunder'], lock = '';
     if (c.cap) {
@@ -985,7 +1115,7 @@ function arrive(g, a) {
     if (a.hero) addXp(g, side, 4);
     var mode = ti.modes.indexOf(a.mode) >= 0 ? a.mode : 'plunder';
     if (mode === 'capture') {
-      h.owner = side; h.exp = g.t + HOLD_OWN_T; h.gar = emptyU();
+      h.owner = side; h.exp = g.t + HOLD_OWN_T; h.gar = emptyU(); h.b = { wall: 0, tower: 0 }; h.job = null;
       ev(g, side, (side === 'p' ? 'Вы захватили: ' : 'Противник захватил: ') + hn);
     } else {
       var hl = scaleLoot(holdLoot(h));
@@ -1013,9 +1143,9 @@ function arrive(g, a) {
   if (a.hero) addXp(g, side, cmode === 'raze' ? 45 : 30);
   if (cmode === 'raze') {
     if (tc.cap) {
-      g.over = { winner: side, reason: 'capital' };
-      ev(g, side, side === 'p' ? 'Вы уничтожили вражескую столицу' : 'Противник уничтожил вашу столицу');
-      a.dead = true;
+      ev(g, side, side === 'p' ? 'Вы уничтожили вражескую столицу' : vs === 'p' ? 'Противник уничтожил вашу столицу' : 'Столица ' + tc.name + ' уничтожена: сторона выбывает из игры');
+      eliminate(g, vs, side, 'capital');
+      if (g.over) a.dead = true; else goBack(g, a, a.bx, a.by);
       return;
     }
     razeCity(g, tc);
@@ -1045,12 +1175,12 @@ function freeCells(g) {
   return free;
 }
 function spawnLair(g) {
-  if (g.lairs.length >= 5) return;
+  if (g.lairs.length >= (g.sides.length > 2 ? 6 : 5)) return;
   var free = freeCells(g);
   if (!free.length) return;
   var cell = free[Math.floor(Math.random() * free.length)];
   var types = ['ruins', 'den', 'cave'], type = types[Math.floor(Math.random() * 3)];
-  var avg = (powerOf(g, 'p') + powerOf(g, 'e')) / 2;
+  var avg = avgPower(g);
   var P = (6 + g.t / 70 + 0.22 * avg) * (0.75 + Math.random() * 0.55);
   if (cell === idx(2, 2)) P *= 1.3;
   var boss = type === 'ruins' && g.t > 200 && Math.random() < 0.35;
@@ -1061,15 +1191,15 @@ function spawnLair(g) {
   ev(g, 'n', 'Появилось: ' + LAIRS[type].name + ' (' + lairMon(nl) + (boss ? ', босс: победа даёт артефакт герою' : '') + ') на клетке ' + cellName(cell));
 }
 function spawnHold(g) {
-  if (g.holds.length >= MAX_HOLD) return;
+  if (g.holds.length >= MAX_HOLD + (g.sides.length > 2 ? 1 : 0)) return;
   var free = freeCells(g);
   if (!free.length) return;
   var cell = free[Math.floor(Math.random() * free.length)], kind = HKEYS[Math.floor(Math.random() * 3)];
   var tk = g.terrain[cell], pref = tk === 'forest' ? 'lumber' : tk === 'mountain' ? 'tunnel' : tk === 'steppe' ? 'gold' : null;
   if (pref && Math.random() < 0.7) kind = pref;
-  var avg = (powerOf(g, 'p') + powerOf(g, 'e')) / 2;
+  var avg = avgPower(g);
   var P = Math.round((5 + g.t / 90 + 0.18 * avg) * (0.8 + Math.random() * 0.4) * 10) / 10;
-  g.holds.push({ gar: emptyU(), id: g.nid++, cell: cell, kind: kind, owner: 'n', P: P, P0: P, exp: g.t + HOLD_NEUTRAL_T });
+  g.holds.push({ gar: emptyU(), b: { wall: 0, tower: 0 }, job: null, id: g.nid++, cell: cell, kind: kind, owner: 'n', P: P, P0: P, exp: g.t + HOLD_NEUTRAL_T });
   ev(g, 'n', 'Появилось: ' + HOLDS[kind].name + ' на клетке ' + cellName(cell));
 }
 
@@ -1082,7 +1212,8 @@ function finishByScore(g) {
 function tick(g, dt, aiSides) {
   if (g.over) return;
   g.t += dt;
-  ['p', 'e'].forEach(function (s) {
+  g.sides.forEach(function (s) {
+    if (isDead(g, s)) return;
     var r = rates(g, s), cp = capOf(g, s), R = g.res[s], hr = g.hero[s];
     RES.forEach(function (k) { if (R[k] < cp) R[k] = Math.min(cp, R[k] + r[k] * dt); });
     g.stats[s].inc += (r.g + r.w + r.i * 1.5) * dt;
@@ -1137,6 +1268,15 @@ function tick(g, dt, aiSides) {
   });
   g.armies = g.armies.filter(function (a) { return !a.dead; });
   if (g.over) return;
+  g.holds.forEach(function (h) {
+    if (!h.job || h.owner === 'n') return;
+    h.job.left -= dt;
+    if (h.job.left <= 0) {
+      var hj = h.job; h.job = null;
+      holdB(h)[hj.key] = hj.to;
+      ev(g, h.owner, (h.owner === 'p' ? 'Построено во владении: ' : 'Противник укрепил владение: ') + BUILD[hj.key].name + ' ' + hj.to + ' ур. (' + HOLDS[h.kind].name + ')');
+    }
+  });
   g.holds = g.holds.filter(function (h) {
     if (g.t < h.exp) return true;
     if (h.owner !== 'n' && tot(h.gar) > 0) {
@@ -1151,8 +1291,9 @@ function tick(g, dt, aiSides) {
   g.nextHold -= dt;
   if (g.nextHold <= 0) { spawnHold(g); g.nextHold = 55 + Math.random() * 30; }
   (aiSides || []).forEach(function (s) {
+    if (isDead(g, s)) return;
     g.aiT[s] -= dt;
-    if (g.aiT[s] <= 0) { aiThink(g, s); g.aiT[s] = s === 'e' ? DIFFS[g.diffId].think : 2; }
+    if (g.aiT[s] <= 0) { aiThink(g, s); g.aiT[s] = s !== 'p' ? DIFFS[g.diffId].think : 2; }
   });
   updateBosses(g, dt);
   updateEvents(g);
@@ -1166,10 +1307,10 @@ function bossPos(b) {
 }
 function bossFor(g, side) { for (var i = 0; i < g.bosses.length; i++) if (g.bosses[i].side === side && !g.bosses[i].dead) return g.bosses[i]; return null; }
 function capDefense(g, cap) { return calc(g, { side: other(cap.side), u: emptyU(), hero: false, nosiege: true }, { city: cap }).d; }
-function bossPower(g, t, side) { return (29 + 0.12 * t) * (side === 'e' ? DIFFS[g.diffId].boss : 1); }
+function bossPower(g, t, side) { return (29 + 0.12 * t) * (side !== 'p' ? DIFFS[g.diffId].boss : 1); }
 function spawnBosses(g) {
   g.bossWave++;
-  ['p', 'e'].forEach(function (side, k) {
+  g.sides.forEach(function (side, k) {
     var cap = capitalOf(g, side);
     if (!cap) return;
     var cells = [];
@@ -1195,14 +1336,14 @@ function updateBosses(g, dt) {
     var cap = capitalOf(g, b.side);
     if (!cap) return;
     var D = capDefense(g, cap);
-    if (b.P > D && b.side === 'e') {
+    if (b.P > D && b.side !== 'p') {
       cap.g = scaleU(cap.g, 0.1);
       cap.rest.forEach(function (x) { x.u = scaleU(x.u, 0.1); });
-      ev(g, 'e', 'Противник едва отбил полководца ' + b.name + ': в столице осталась лишь десятая часть войск');
+      ev(g, b.side, 'Противник едва отбил полководца ' + b.name + ': в столице осталась лишь десятая часть войск');
       return;
     }
     if (b.P > D) {
-      g.over = { winner: other(b.side), reason: 'boss', side: b.side };
+      g.over = { winner: foesOf(g, b.side)[0] || other(b.side), reason: 'boss', side: b.side };
       ev(g, b.side, (b.side === 'p' ? 'Полководец ' : 'Полководец ') + b.name + ' разрушил столицу ' + cap.name);
       return;
     }
@@ -1222,38 +1363,38 @@ function updateEvents(g) {
   if (g.over) return;
   if (g.t < g.nextEvent) return;
   g.nextEvent = g.t + 150 + Math.random() * 80;
-  var kind = Math.floor(Math.random() * 8), side = Math.random() < 0.5 ? 'p' : 'e', who = side === 'p' ? 'У вас' : 'У противника';
+  var kind = Math.floor(Math.random() * 8), side = pickSide(g), who = side === 'p' ? 'У вас' : 'У противника';
   if (kind === 0) {
     addRes(g, side, { g: 150, w: 100, i: 40 });
-    ev(g, side, (side === 'p' ? 'Прибыл караван торговцев: +150 золота, +100 дерева, +40 железа' : 'К противнику прибыл караван торговцев'));
+    ev(g, side, (side === 'p' ? 'Прибыл караван торговцев: +150 золота, +100 дерева, +40 железа' : 'К противнику прибыл караван торговцев'), 'good');
   } else if (kind === 1) {
     g.fx.all = { until: g.t + 90, mul: 1.25 };
-    ev(g, 'n', 'Урожайный год: доходы обоих +25% на 90 секунд');
+    ev(g, 'n', 'Урожайный год: доходы обоих +25% на 90 секунд', 'good');
   } else if (kind === 2) {
     g.fx.w = { until: g.t + 90, mul: 0.6 };
-    ev(g, 'n', 'Засуха: добыча дерева у обоих -40% на 90 секунд');
+    ev(g, 'n', 'Засуха: добыча дерева у обоих -40% на 90 секунд', 'bad');
   } else if (kind === 3) {
     var cs = ownCities(g, side, true), c = cs[Math.floor(Math.random() * cs.length)];
     if (!c) return;
-    if (c.b.tower > 0) { ev(g, side, 'Бандиты напали на ' + c.name + ', но башня их отогнала'); return; }
+    if (c.b.tower > 0) { ev(g, side, 'Бандиты напали на ' + c.name + ', но башня их отогнала', 'good'); return; }
     RES.forEach(function (k) { g.res[side][k] = Math.floor(g.res[side][k] * 0.88); });
-    ev(g, side, 'Бандиты ограбили ' + c.name + ': ' + who.toLowerCase() + ' пропало 12% казны. Башня защитила бы город');
+    ev(g, side, 'Бандиты ограбили ' + c.name + ': ' + who.toLowerCase() + ' пропало 12% казны. Башня защитила бы город', 'bad');
   } else if (kind === 5) {
     var capm = capitalOf(g, side);
     if (!capm) return;
     capm.g.sp += 6;
-    ev(g, side, side === 'p' ? 'К вам пришёл отряд наёмников: +6 копейщиков в столице' : 'К противнику пришли наёмники');
+    ev(g, side, side === 'p' ? 'К вам пришёл отряд наёмников: +6 копейщиков в столице' : 'К противнику пришли наёмники', 'good');
   } else if (kind === 6) {
     g.fx.i = { until: g.t + 90, mul: 1.5 };
-    ev(g, 'n', 'Богатая жила: добыча железа у обоих +50% на 90 секунд');
+    ev(g, 'n', 'Богатая жила: добыча железа у обоих +50% на 90 секунд', 'good');
   } else if (kind === 7) {
     g.fx.w = { until: g.t + 60, mul: 1.3 };
-    ev(g, 'n', 'Тёплые дожди: добыча дерева у обоих +30% на 60 секунд');
+    ev(g, 'n', 'Тёплые дожди: добыча дерева у обоих +30% на 60 секунд', 'good');
   } else {
     var cs2 = ownCities(g, side, true).filter(function (x) { return tot(x.g) >= 12; }), c2 = cs2[Math.floor(Math.random() * cs2.length)];
     if (!c2) return;
     c2.g = mulU(c2.g, 0.85);
-    ev(g, side, 'Эпидемия в ' + c2.name + ': гарнизон поредел на 15%');
+    ev(g, side, 'Эпидемия в ' + c2.name + ': гарнизон поредел на 15%', 'bad');
   }
 }
 
@@ -1296,10 +1437,12 @@ function aiFound(g, side) {
   if (mine.length >= 2 || g.t < 200) return;
   var res = g.res[side], need = { g: FOUND.cost.g * 1.2, w: FOUND.cost.w * 1.2, i: FOUND.cost.i * 1.2 };
   if (!can(res, need)) return;
-  var enemy = ownCities(g, other(side), true)[0], best = -1, bs = -1;
+  var enemy = [], best = -1, bs = -1;
+  foesOf(g, side).forEach(function (s) { ownCities(g, s, true).forEach(function (c) { enemy.push(c); }); });
   for (var i = 0; i < TOTAL; i++) {
     if (foundCheck(g, side, i)) continue;
-    var s = enemy ? dist(i, enemy.cell) : 0;
+    var s = 0;
+    if (enemy.length) { s = 99; enemy.forEach(function (ec) { s = Math.min(s, dist(i, ec.cell)); }); }
     if (s > bs) { bs = s; best = i; }
   }
   if (best >= 0) foundCity(g, side, best);
@@ -1316,8 +1459,8 @@ function aiHero(g, side, reserve) {
 }
 function aiAttack(g, side) {
   if (armiesOf(g, side).length >= 3 || bossFor(g, side)) return;
-  var dd = side === 'e' ? DIFFS[g.diffId] : DIFFS.normal;
-  var foe = other(side), mine = ownCities(g, side, true), best = null;
+  var dd = side !== 'p' ? DIFFS[g.diffId] : DIFFS.normal;
+  var foes = foesOf(g, side), mine = ownCities(g, side, true), best = null;
   mine.forEach(function (c) {
     var fr = [0.4, 0.6, 0.8, 1];
     function consider(cell, v, margin, mode, wantHero) {
@@ -1340,22 +1483,36 @@ function aiAttack(g, side) {
     g.holds.forEach(function (h) {
       var d = dist(c.cell, h.cell);
       if (d > 4 || h.owner === side) return;
+      if (h.owner !== 'n' && friend(g, side, h.owner)) return;
       var tm = (h.exp - g.t);
       if (tm < d * SPC * 2 + 10) return;
       var cap = !ownHold(g, side);
       var v = (cap ? holdValue(h) * 1.5 + 60 : holdValue(h)) / (d * SPC * 2 + 25);
-      if (h.owner === foe) v *= 1.5;
+      if (foes.indexOf(h.owner) >= 0) v *= 1.5;
       consider(h.cell, v, 1.3, cap ? 'capture' : 'plunder', h.P > 14);
     });
     if (g.t < dd.start) return;
     g.cities.forEach(function (ec) {
-      if (ec.side !== foe) return;
+      if (foes.indexOf(ec.side) < 0) return;
       var ti = targetInfo(g, side, ec.cell);
       if (!ti || ti.modes.indexOf('raze') < 0) return;
-      consider(ec.cell, ec.cap ? 2e6 : 1e6, dd.margin, 'raze', true);
+      consider(ec.cell, (ec.cap ? 2e6 : 1e6) - 1000 * dist(c.cell, ec.cell), dd.margin, 'raze', true);
     });
   });
   if (best) sendArmy(g, side, best.c.id, best.u, best.cell, best.mode, best.hero);
+}
+function aiHoldBuild(g, side, reserve) {
+  var h = ownHold(g, side);
+  if (!h || h.job) return;
+  var plan = [['wall', 1], ['tower', 1], ['wall', 2], ['tower', 2]], r = g.res[side];
+  for (var i = 0; i < plan.length; i++) {
+    var k = plan[i][0], L = holdB(h)[k];
+    if (L >= plan[i][1]) continue;
+    if (holdBuildCheck(g, side, h, k)) return;
+    var c = holdCost(k, L + 1);
+    if (r.g - reserve.g >= c.g * 1.3 && r.w - reserve.w >= c.w * 1.3 && r.i - reserve.i >= c.i * 1.3) startHoldBuild(g, side, h, k);
+    return;
+  }
 }
 function aiPick(g, side, c, sp) {
   var mix = enemyMix(g, side), best = null, bs = -1;
@@ -1408,6 +1565,7 @@ function aiThink(g, side) {
   mine.forEach(function (c) { if (!c.job) aiBuild(g, side, c, reserve); });
   aiHero(g, side, reserve);
   aiTech(g, side, reserve);
+  aiHoldBuild(g, side, reserve);
   g.reserve[side] = reserve;
   RES.forEach(function (k) {
     if (res[k] >= reserve[k]) return;
@@ -1439,7 +1597,7 @@ var ICONS = {
   tunnel: '<path d="M4 20c0-8 4-12 8-12s8 4 8 12M9 20v-5a3 3 0 0 1 6 0v5M12 4V2"/>'
 };
 var G = null;
-var NEWS_VER = '3.6';
+var NEWS_VER = '3.7';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -1448,7 +1606,9 @@ function costChips(c) {
   return RES.filter(function (k) { return c[k] > 0; }).map(function (k) { return '<span class="cc"><i class="dot ' + k + '"></i>' + c[k] + '</span>'; }).join('');
 }
 function needAttr(c) { return c.g + ',' + c.w + ',' + c.i; }
-function pushLog(side, text) { ui.log.unshift({ s: side, t: text }); if (ui.log.length > 9) ui.log.length = 9; }
+var SNAME = { e: 'Красные', f: 'Бирюзовые' }, SGEN = { e: 'красных', f: 'бирюзовых' }, SIDEPC = { p: '#2a7fcf', e: '#c8412f', f: '#0f8a86' };
+function foeGen(side) { return G.mode === 'duel' ? 'противника' : SGEN[side]; }
+function pushLog(side, text, notag) { var tag = !notag && G && G.mode !== 'duel' && SNAME[side] ? SNAME[side] + ': ' : ''; ui.log.unshift({ s: side, t: tag + text }); if (ui.log.length > 12) ui.log.length = 12; }
 function secs(x) { return Math.max(0, Math.ceil(x)) + ' с'; }
 function selCity() { return ui.sel !== null ? cityAt(G, ui.sel) : null; }
 function unitLabel(side, u) { return G.races[side].uname[u]; }
@@ -1456,7 +1616,7 @@ function uShort(u) { return u.sp + '/' + u.cv + '/' + u.ar; }
 function unitLine(side, u) {
   return UK.map(function (k) { return unitLabel(side, k).toLowerCase() + ' <b>' + u[k] + '</b>'; }).join(', ');
 }
-function selectCell(i) { ui.sel = i; ui.mode = null; ui.hero = true; ui.re = { to: null, sp: 0, cv: 0, ar: 0, hero: false }; }
+function selectCell(i) { ui.sel = i; ui.mode = null; ui.hero = true; ui.re = { to: null, sp: 0, cv: 0, ar: 0, hero: false }; ui.wd = { to: null, sp: 0, cv: 0, ar: 0 }; }
 var BOSSIC = '<svg class="uic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7c0 2.3 1 3.6 2.5 4.6V18h9v-3.4C18 13.6 19 12.3 19 10a7 7 0 0 0-7-7zM10 18v3M14 18v3M9.5 10.5h.01M14.5 10.5h.01"/></svg>';
 var UPATH = {
   sp: '<path d="M4 20L17 7"/><path d="M14 4l6-1-1 6z" fill="currentColor"/>',
@@ -1616,7 +1776,7 @@ function hallSvg(lvl, pc, rid) {
   return s;
 }
 function miniSvg(c) {
-  var rid = G.races[c.side].id, orc = rid === 'orc', elf = rid === 'elf', pc = c.side === 'p' ? '#2a7fcf' : '#c8412f', tk = G.terrain[c.cell];
+  var rid = G.races[c.side].id, orc = rid === 'orc', elf = rid === 'elf', pc = SIDEPC[c.side], tk = G.terrain[c.cell];
   var pres = BKEYS.filter(function (k) { return c.b[k] > 0; });
   if (c.job && c.job.kind === 'b' && pres.indexOf(c.job.key) < 0) pres.push(c.job.key);
   var maxS = c.cap ? 9 : 6, ground = orc ? '#7b6240' : tk === 'forest' ? '#4f7f38' : tk === 'mountain' ? '#7b8068' : tk === 'steppe' ? '#a39a50' : '#5b8a3c';
@@ -1664,6 +1824,14 @@ function renderRes() {
     b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-speed'), 10) === ui.speed));
   });
 }
+function renderLegend() {
+  var e = $('lg-e'), f = $('lg-f');
+  if (!e || !f) return;
+  var duel = G.mode === 'duel';
+  e.lastChild.textContent = (duel ? 'Противник' : 'Красные') + ': ' + G.races.e.name.toLowerCase();
+  f.hidden = duel;
+  if (!duel) f.lastChild.textContent = 'Бирюзовые: ' + G.races.f.name.toLowerCase() + (G.mode === 'ally' ? ' (в союзе с красными)' : '');
+}
 function renderArmies() {
   var h = '';
   G.armies.forEach(function (a, n) {
@@ -1680,6 +1848,7 @@ function renderArmies() {
 function dynPct(key) {
   var p = key.split(':'), id = parseInt(p[1], 10), c = cityById(G, id);
   if (p[0] === 'job') return c && c.job ? 1 - c.job.left / c.job.total : 0;
+  if (p[0] === 'hjob') { var hj0 = holdById(G, id); return hj0 && hj0.job ? 1 - hj0.job.left / hj0.job.total : 0; }
   if (p[0] === 'train') return c && c.train.length ? 1 - c.tl / unitTime(G, c, c.train[0]) : 0;
   if (p[0] === 'hero') { var j = G.hero.p.job; return j ? 1 - j.left / j.total : 0; }
   if (p[0] === 'tech') { var tj = G.tech.p.job; return tj ? 1 - tj.left / tj.total : 0; }
@@ -1688,6 +1857,7 @@ function dynPct(key) {
 function dynText(key) {
   var p = key.split(':'), id = parseInt(p[1], 10), c = cityById(G, id);
   if (p[0] === 'job') return c && c.job ? secs(c.job.left) : '';
+  if (p[0] === 'hjob') { var hj1 = holdById(G, id); return hj1 && hj1.job ? secs(hj1.job.left) : ''; }
   if (p[0] === 'hero') { var j = G.hero.p.job; return j ? secs(j.left) : ''; }
   if (p[0] === 'tech') { var tj = G.tech.p.job; return tj ? secs(tj.left) : ''; }
   if (p[0] === 'boss') {
@@ -1698,6 +1868,7 @@ function dynText(key) {
     var a = G.armies.filter(function (x) { return x.id === id; })[0];
     return a ? secs(a.left) : '';
   }
+  if (p[0] === 'fx') { var fo = G.fx[p[1]]; return fo && fo.until > G.t ? mmss(fo.until - G.t) : ''; }
   if (p[0] === 'rest') {
     var cc = cityById(G, id), m = 0;
     if (cc) cc.rest.forEach(function (r) { m = Math.max(m, r.left); });
@@ -1721,7 +1892,7 @@ function updDyn() {
 
 /* ----- board ----- */
 function cellHtml(i) {
-  var c = cityAt(G, i), l = lairAt(G, i), hd = holdAt(G, i), cls = 'cell', icon = '', cnt = '', nm = '', lbl, bdg = '';
+  var c = cityAt(G, i), l = lairAt(G, i), hd = holdAt(G, i), cls = 'cell', icon = '', cnt = '', nm = '', lbl, bdg = '', ov = '';
   if (c) {
     cls += ' o-' + c.side; icon = G.races[c.side].id === 'orc' ? ICONS.orc : G.races[c.side].id === 'elf' ? ICONS.elf : ICONS.city;
     if (c.ready) { cnt = tot(cityUnits(c)); nm = c.name + ' · ' + c.lvl; if (c.cap) cls += ' cap'; } else { cnt = '…'; nm = 'строится'; }
@@ -1732,16 +1903,18 @@ function cellHtml(i) {
     }
   } else if (l) {
     cls += ' lair'; icon = ICONS[l.type]; cnt = Math.round(l.P); nm = lairMon(l);
-    lbl = LAIRS[l.type].name + ', ' + nm + ', сила ' + Math.round(l.P);
+    ov = 'rgba(120,28,22,.34)'; bdg += '<span class="bdg bd-l" title="Монстры"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3z"/><circle cx="9.5" cy="11" r="1.3" fill="currentColor"/><circle cx="14.5" cy="11" r="1.3" fill="currentColor"/></svg></span>';
+    lbl = 'Монстры: ' + LAIRS[l.type].name + ', ' + nm + ', сила ' + Math.round(l.P);
   } else if (hd) {
     var d = HOLDS[hd.kind];
     cls += ' hold' + (hd.owner === 'n' ? '' : ' o-' + hd.owner); icon = ICONS[hd.kind];
+    ov = hd.owner === 'n' ? 'rgba(235,185,40,.30)' : ''; if (hd.owner === 'n') bdg += '<span class="bdg bd-h" title="Нейтральное владение: можно захватить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></span>';
     cnt = hd.owner === 'n' ? Math.round(hd.P) : '+' + fmt1(d.rate);
-    nm = d.name; lbl = d.name + (hd.owner === 'p' ? ', ваше' : hd.owner === 'e' ? ', у противника' : ', сила ' + Math.round(hd.P));
+    nm = d.name; lbl = 'Владение: ' + d.name + (hd.owner === 'p' ? ', ваше' : hd.owner !== 'n' ? ', у противника' : ', нейтральное, сила охраны ' + Math.round(hd.P));
   } else { cls += ' empty'; lbl = 'Пустая клетка'; }
   if (ui.sel === i) cls += ' sel';
   return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + cellName(i) + ': ' + esc(lbl) + ', ' + TERR[G.terrain[i]].name.toLowerCase() + '">' +
-    '<svg class="tr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + terrSvg(G.terrain[i], i) + '</svg><span class="co">' + cellName(i) + '</span>' +
+    '<svg class="tr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + terrSvg(G.terrain[i], i) + (ov ? '<rect width="100" height="100" fill="' + ov + '"/>' : '') + '</svg><span class="co">' + cellName(i) + '</span>' +
     '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' +
     '<span class="cnt">' + cnt + '</span><span class="nm">' + esc(nm) + '</span>' + bdg + '</button>';
 }
@@ -1895,9 +2068,45 @@ function holdInfo(hd) {
   var d = HOLDS[hd.kind];
   return '+' + fmt1(d.rate) + ' ' + RNAME[d.res].toLowerCase() + ' в секунду';
 }
+var HDESC = { wall: '+15% к охране владения за уровень', tower: '+8 к охране владения за уровень' };
 function panelOwnHold(hd) {
-  return '<div class="sel-head"><strong>' + HOLDS[hd.kind].name + ' ' + cellName(hd.cell) + '</strong><span>ваше владение</span></div>' +
-    '<p>' + holdInfo(hd) + '. Истощится через <b class="tnum" data-t="hold:' + hd.id + '"></b>. Враг может его отбить.</p><p class="small">Гарнизон: ' + unitLine('p', hd.gar) + '. Чтобы усилить владение, откройте вкладку «Армия» своего города и выберите это владение. По истечении срока гарнизон вернётся в город.</p>';
+  var d = HOLDS[hd.kind], B = holdB(hd);
+  var h = '<div class="sel-head"><strong>' + d.name + ' ' + cellName(hd.cell) + '</strong><span>ваше владение</span></div>' +
+    '<p>' + holdInfo(hd) + '. Истощится через <b class="tnum" data-t="hold:' + hd.id + '"></b>. Враг может его отбить.</p>' +
+    '<p class="small">Гарнизон: ' + unitLine('p', hd.gar) + '. Охрана ' + fmt1(holdGuard(G, hd)) + '. Чтобы усилить владение, откройте вкладку «Армия» своего города и выберите это владение. По истечении срока гарнизон вернётся в город сам.</p>';
+  h += '<div class="cat">Укрепления</div>';
+  if (hd.job) h += '<div class="job"><div class="jl"><span>' + BUILD[hd.job.key].name + ', ' + hd.job.to + ' ур.</span><span class="tnum" data-t="hjob:' + hd.id + '"></span></div><div class="bar"><i data-bar="hjob:' + hd.id + '"></i></div></div>';
+  HBUILD.forEach(function (k) {
+    var L = B[k], why = holdBuildCheck(G, 'p', hd, k), cost = L < 3 ? holdCost(k, L + 1) : null, pips = '', attr = '';
+    for (var j = 1; j <= 3; j++) pips += j <= L ? '●' : '○';
+    if (why === 'Не хватает ресурсов') attr = ' data-need="' + needAttr(cost) + '"'; else if (why) attr = ' disabled';
+    h += '<div class="brow"><span><span class="nm">' + BUILD[k].name + '</span><span class="pips">' + pips + '</span></span>' +
+      (L < 3 ? '<button type="button" class="btn sm' + (why === '' || why === 'Не хватает ресурсов' ? ' primary' : '') + '" data-act="hbuild" data-k="' + k + '"' + attr + '>' + (L === 0 ? 'Построить' : 'Улучшить') + ' · ' + BT[L] + ' с</button>' : '<span class="muted small">максимум</span>') +
+      '<span class="ds">' + HDESC[k] + '</span>' + (cost ? '<span class="cost">' + costChips(cost) + '</span>' : '<span></span>') +
+      (why && why !== 'Не хватает ресурсов' && L < 3 ? '<span class="rs">' + why + '</span>' : '') + '</div>';
+  });
+  h += '<div class="cat">Вернуть войска</div>';
+  var dest = ownCities(G, 'p', true), wd = ui.wd;
+  if (tot(hd.gar) < 1) return h + '<p class="muted small">В гарнизоне пока никого нет.</p>';
+  if (!dest.length) return h + '<p class="muted small">Нет города, куда можно вернуть войска.</p>';
+  var cur = null;
+  dest.forEach(function (x) { if (x.cell === wd.to) cur = x; });
+  if (!cur) { cur = dest[0]; wd.to = cur.cell; }
+  h += '<div class="seg" role="group" aria-label="Куда вернуть">' + dest.map(function (x) {
+    return '<button type="button" data-act="wd-to" data-v="' + x.cell + '" aria-pressed="' + (x.cell === wd.to) + '">' + esc(x.name) + '</button>';
+  }).join('') + '</div>';
+  UK.forEach(function (u) {
+    var have = hd.gar[u];
+    if (wd[u] > have) wd[u] = have;
+    h += '<div class="step"><span>' + uic(u) + ' ' + unitLabel('p', u) + ' <span class="muted small">(в гарнизоне ' + have + ')</span></span><span class="btns">' +
+      [[-5, '−5'], [-1, '−1']].map(function (x) { return '<button type="button" class="btn sm" data-act="wd-n" data-u="' + u + '" data-d="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+      '<b class="tnum num">' + wd[u] + '</b>' +
+      [[1, '+1'], [5, '+5'], [999, 'Все']].map(function (x) { return '<button type="button" class="btn sm" data-act="wd-n" data-u="' + u + '" data-d="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
+  });
+  var n = wd.sp + wd.cv + wd.ar, why2 = n < 1 ? 'Выберите воинов' : withdrawCheck(G, 'p', hd, { sp: wd.sp, cv: wd.cv, ar: wd.ar }, cur.id);
+  h += '<button type="button" class="btn wide primary" data-act="wd-send"' + (why2 ? ' disabled' : '') + '>Вернуть ' + n + ' воинов в ' + esc(cur.name) + ' · путь ' + Math.round(dist(hd.cell, cur.cell) * SPC) + ' с</button>';
+  if (why2 && n >= 1) h += '<p class="small" style="color:var(--lose)">' + why2 + '</p>';
+  return h;
 }
 var MODE_NAME = { reinforce: 'Подкрепление', fight: 'В бой', plunder: 'Грабёж', capture: 'Захват', raze: 'Разрушить' };
 function modeHelp(ti, m, tc, hd) {
@@ -1917,14 +2126,14 @@ function panelTarget(i) {
     if (l.boss) h += '<p class="small">Босс. Победа над ним даёт артефакт вашему герою: навсегда +4% к атаке и +3% к добыче героя.</p>';
   } else if (hd) {
     var d = HOLDS[hd.kind];
-    h += '<div class="sel-head"><strong>' + d.name + ' ' + cellName(i) + '</strong><span>' + (hd.owner === 'e' ? 'владение противника' : 'нейтральное, сила ' + fmt1(hd.P)) + '</span></div>';
-    h += '<p class="small">Даёт ' + holdInfo(hd) + '. Исчезнет через <b class="tnum" data-t="hold:' + hd.id + '"></b>. Добыча при грабеже: <span class="cost" style="display:inline-flex">' + costChips(holdLoot(hd)) + '</span></p>';
+    h += '<div class="sel-head"><strong>' + d.name + ' ' + cellName(i) + '</strong><span>' + (hd.owner !== 'n' ? 'владение ' + (G.mode === 'duel' ? 'противника' : SGEN[hd.owner]) : 'нейтральное, сила ' + fmt1(hd.P)) + '</span></div>';
+    h += '<p class="small">Даёт ' + holdInfo(hd) + '. Исчезнет через <b class="tnum" data-t="hold:' + hd.id + '"></b>. Добыча при грабеже: <span class="cost" style="display:inline-flex">' + costChips(holdLoot(hd)) + '</span></p>' + (hd.owner !== 'n' ? '<p class="small">Укрепления: стена ' + holdB(hd).wall + ', башня ' + holdB(hd).tower + '. Охрана ' + fmt1(holdGuard(G, hd)) + '.</p>' : '');
   } else {
-    h += '<div class="sel-head"><strong>' + esc(tc.name) + (tc.cap ? ' (столица)' : '') + '</strong><span>город противника</span></div>';
+    h += '<div class="sel-head"><strong>' + esc(tc.name) + (tc.cap ? ' (столица)' : '') + '</strong><span>город ' + (G.mode === 'duel' ? 'противника' : SGEN[tc.side]) + '</span></div>';
     h += terrNote(G.terrain[i]);
     if (!tc.ready) return h + '<p class="muted">Город ещё строится, напасть на него нельзя.</p>';
     if (tc.guard > 0) return h + '<p class="muted">Новый город под защитой ещё ' + secs(tc.guard) + ': напасть на него нельзя.</p>';
-    h += '<p class="small">Гарнизон: ' + unitLine('e', cityUnits(tc)) + '.</p>';
+    h += '<p class="small">Гарнизон: ' + unitLine(tc.side, cityUnits(tc)) + '.</p>';
     if (ti && ti.lock) h += '<p class="small" style="color:var(--lose)">' + ti.lock + ': столицу сейчас можно только ограбить.</p>';
   }
   if (!ti) return h;
@@ -1981,7 +2190,7 @@ function renderMarches() {
   G.bosses.forEach(function (b) {
     n++;
     var mine = b.side === 'p', cap = capitalOf(G, b.side);
-    h += '<div class="march boss"><span>' + BOSSIC + ' Полководец ' + esc(b.name) + (mine ? ' идёт на вашу столицу' : ' идёт на столицу врага') + ' · сила ' + Math.round(b.P) + (mine && cap ? ' против вашей обороны ' + Math.round(capDefense(G, cap)) : '') + ' · <span class="tnum" data-t="boss:' + b.id + '"></span></span></div>';
+    h += '<div class="march boss"><span>' + BOSSIC + ' Полководец ' + esc(b.name) + (mine ? ' идёт на вашу столицу' : ' идёт на столицу ' + (G.mode === 'duel' ? 'врага' : foeGen(b.side))) + ' · сила ' + Math.round(b.P) + (mine && cap ? ' против вашей обороны ' + Math.round(capDefense(G, cap)) : '') + ' · <span class="tnum" data-t="boss:' + b.id + '"></span></span></div>';
   });
   G.armies.forEach(function (a) {
     n++;
@@ -1990,7 +2199,7 @@ function renderMarches() {
         (a.state === 'out' ? '<button type="button" class="btn sm" data-act="recall" data-a="' + a.id + '">Вернуть</button>' : '') + '</div>';
     } else if (a.state === 'out') {
       var tc = cityAt(G, a.cell), mineT = tc && tc.side === 'p';
-      h += '<div class="march e"><span>' + (mineT ? 'К вам идёт армия противника: ' + esc(tc.name) : 'Армия противника идёт на ' + esc(targetName(a))) + ' · ' + uIcons(a.u) + (a.hero ? ' ★ герой' : '') + ' · <span class="tnum" data-t="eta:' + a.id + '"></span></span></div>';
+      h += '<div class="march ' + a.side + '"><span>' + (mineT ? 'К вам идёт армия ' + foeGen(a.side) + ': ' + esc(tc.name) : 'Армия ' + foeGen(a.side) + ' идёт на ' + esc(targetName(a))) + ' · ' + uIcons(a.u) + (a.hero ? ' ★ герой' : '') + ' · <span class="tnum" data-t="eta:' + a.id + '"></span></span></div>';
     }
   });
   if (!G.bosses.length && G.nextBoss - G.t < 150 && G.nextBoss - G.t > 0) {
@@ -2018,7 +2227,7 @@ function renderMarket() {
   $('market-body').innerHTML = h;
 }
 function render() {
-  renderRes(); renderBoard(); renderPanel(); renderMarches(); renderLog(); renderHint(); updDyn();
+  renderRes(); renderLegend(); renderBoard(); renderPanel(); renderMarches(); renderLog(); renderHint(); renderFx(); updDyn();
   ui.dirty = false; ui.lastFull = Date.now();
 }
 
@@ -2046,12 +2255,40 @@ function renderHint() {
   el.hidden = !t;
   el.textContent = t;
 }
+function toast(text, kind) {
+  try {
+  var box = $('toasts'); if (box) {
+  var d = document.createElement('div');
+  d.className = 'toast ' + (kind || 'info');
+  d.innerHTML = '<b>' + (kind === 'bad' ? 'Беда' : kind === 'good' ? 'Удача' : 'Событие') + '</b><span>' + esc(text) + '</span>';
+  d.onclick = function () { if (d.parentNode) d.parentNode.removeChild(d); };
+  box.appendChild(d);
+  while (box.children.length > 3) box.removeChild(box.firstChild);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 8000);
+  }
+  } catch (e) {}
+  snd(kind === 'bad' ? 'alert' : 'good');
+  if (kind === 'bad') { try { navigator.vibrate([150, 80, 150]); } catch (e) {} }
+}
+function fxList() {
+  var out = [], f = G.fx;
+  if (f.all && f.all.until > G.t) out.push({ k: 'all', bad: f.all.mul < 1, n: (f.all.mul < 1 ? 'Все доходы −' : 'Урожайный год: доходы +') + Math.round(Math.abs(f.all.mul - 1) * 100) + '%' });
+  if (f.w && f.w.until > G.t) out.push({ k: 'w', bad: f.w.mul < 1, n: (f.w.mul < 1 ? 'Засуха: дерево −' : 'Тёплые дожди: дерево +') + Math.round(Math.abs(f.w.mul - 1) * 100) + '%' });
+  if (f.i && f.i.until > G.t) out.push({ k: 'i', bad: f.i.mul < 1, n: (f.i.mul < 1 ? 'Железо −' : 'Богатая жила: железо +') + Math.round(Math.abs(f.i.mul - 1) * 100) + '%' });
+  return out;
+}
+function renderFx() {
+  var el = $('fxbar'); if (!el) return;
+  var l = fxList();
+  el.hidden = !l.length;
+  el.innerHTML = l.map(function (x) { return '<span class="fxc ' + (x.bad ? 'bad' : 'good') + '">' + esc(x.n) + ' · <span class="tnum" data-t="fx:' + x.k + '"></span></span>'; }).join('');
+}
 function snd(kind) {
   if (!ui.sound) return;
   try {
     if (!ui.ac) ui.ac = new (window.AudioContext || window.webkitAudioContext)();
     if (ui.ac.state === 'suspended') ui.ac.resume();
-    var seq = { siren: [[880, 0.22], [660, 0.22], [880, 0.22], [660, 0.22], [880, 0.22]], tick: [[660, 0.05]], alert: [[440, 0.14], [330, 0.14], [440, 0.14]], boss: [[220, 0.3], [180, 0.4]], win: [[523, 0.12], [659, 0.12], [784, 0.3]], lose: [[330, 0.2], [262, 0.2], [196, 0.4]] }[kind], t = ui.ac.currentTime;
+    var seq = { good: [[523, 0.1], [784, 0.16]], siren: [[880, 0.22], [660, 0.22], [880, 0.22], [660, 0.22], [880, 0.22]], tick: [[660, 0.05]], alert: [[440, 0.14], [330, 0.14], [440, 0.14]], boss: [[220, 0.3], [180, 0.4]], win: [[523, 0.12], [659, 0.12], [784, 0.3]], lose: [[330, 0.2], [262, 0.2], [196, 0.4]] }[kind], t = ui.ac.currentTime;
     seq.forEach(function (n) {
       var o = ui.ac.createOscillator(), gn = ui.ac.createGain();
       o.type = 'square'; o.frequency.value = n[0];
@@ -2065,8 +2302,9 @@ function saveGame() {
   try {
     var o = {}, k;
     for (k in G) o[k] = G[k];
-    o.races = { p: G.races.p.id, e: G.races.e.id };
-    localStorage.setItem('mz3-save', JSON.stringify({ v: 4, g: o, sent: ui.sent }));
+    o.races = {};
+    G.sides.forEach(function (s) { o.races[s] = G.races[s].id; });
+    localStorage.setItem('mz3-save', JSON.stringify({ v: 5, g: o, sent: ui.sent }));
   } catch (e) {}
 }
 function loadSave() {
@@ -2074,8 +2312,12 @@ function loadSave() {
     var t = localStorage.getItem('mz3-save');
     if (!t) return null;
     var d = JSON.parse(t);
-    if (!d || d.v !== 4 || !d.g || d.g.over) return null;
-    d.g.races = { p: RACES[d.g.races.p], e: RACES[d.g.races.e] };
+    if (!d || (d.v !== 4 && d.v !== 5) || !d.g || d.g.over) return null;
+    var rs = {};
+    Object.keys(d.g.races).forEach(function (s) { rs[s] = RACES[d.g.races[s]]; });
+    d.g.races = rs;
+    d.g.mode = d.g.mode || 'duel'; d.g.sides = d.g.sides || ['p', 'e']; d.g.dead = d.g.dead || {};
+    d.g.holds.forEach(function (h) { holdB(h); if (h.job === undefined) h.job = null; });
     return d;
   } catch (e) { return null; }
 }
@@ -2084,6 +2326,9 @@ function renderTools() {
   $('snd').textContent = 'Звук'; $('snd').className = 'linkbtn' + (ui.sound ? '' : ' off');
   $('hnt').textContent = 'Подсказки'; $('hnt').className = 'linkbtn' + (ui.hints ? '' : ' off');
   document.querySelectorAll('[data-diff]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-diff') === ui.diff)); });
+  document.querySelectorAll('[data-play]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-play') === ui.play)); });
+  var pd = $('play-desc');
+  if (pd) pd.textContent = { duel: 'Вы против одного бота.', ally: 'Второй бот в противоположном углу. Боты в союзе и бьют только вас.', ffa: 'Второй бот в свободном углу. Воюют все со всеми.' }[ui.play];
   $('cont').hidden = !loadSave();
   try { window.scrollTo(0, 0); } catch (e) {}
 }
@@ -2101,6 +2346,9 @@ var ACH = [
   { id: 'art1', n: 'Первый артефакт', d: 'Получите артефакт', t: function () { return G.hero.p.arts.length >= 1; } },
   { id: 'art4', n: 'Коллекционер', d: 'Соберите 4 артефакта', t: function () { return G.hero.p.arts.length >= 4; } },
   { id: 'boss', n: 'Щит королевства', d: 'Отбейте нейтрального полководца', t: function () { return !!ui.flags.boss; } },
+  { id: 'hbuild', n: 'Укреплённый рубеж', d: 'Постройте стену или башню во владении', t: function () { return !!ui.flags.hbuild; } },
+  { id: 'ally3', n: 'Один против двоих', d: 'Победите союз двух ботов', t: function () { return !!G.over && G.over.winner === 'p' && G.mode === 'ally'; } },
+  { id: 'ffa3', n: 'Король треугольника', d: 'Победите в режиме «каждый за себя»', t: function () { return !!G.over && G.over.winner === 'p' && G.mode === 'ffa'; } },
   { id: 'win', n: 'Победа', d: 'Выиграйте партию', t: function () { return !!G.over && G.over.winner === 'p'; } },
   { id: 'fast', n: 'Блицкриг', d: 'Победите быстрее, чем за 20 минут', t: function () { return !!G.over && G.over.winner === 'p' && G.t < 1200; } },
   { id: 'hard', n: 'Железная воля', d: 'Победите на тяжёлом уровне', t: function () { return !!G.over && G.over.winner === 'p' && G.diffId === 'hard'; } },
@@ -2131,10 +2379,12 @@ function renderAch() {
 
 /* ----- actions ----- */
 function startGame(race) {
-  var foes = Object.keys(RACES).filter(function (x) { return x !== race; });
-  G = newGame(race, foes[Math.floor(Math.random() * foes.length)], ui.diff); ui.flags = {}; ui.sent = 0; ui.seen = {};
+  var foes = Object.keys(RACES).filter(function (x) { return x !== race; }).sort(function () { return Math.random() - 0.5; });
+  G = newGame(race, foes[0], ui.diff, ui.play, foes[1]); ui.flags = {}; ui.sent = 0; ui.seen = {};
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
-  pushLog('n', 'Начните с лесопилки, рынка и казарм. Чтобы победить, разрушьте все города врага, а затем его столицу.');
+  pushLog('n', G.mode === 'duel' ? 'Начните с лесопилки, рынка и казарм. Чтобы победить, разрушьте все города врага, а затем его столицу.'
+    : G.mode === 'ally' ? 'Красные и бирюзовые в союзе и воюют только с вами. Чтобы победить, уничтожьте столицы обоих.'
+    : 'Красные и бирюзовые воюют со всеми, в том числе друг с другом. Победите, когда останетесь одни.', true);
   $('start').hidden = true; $('over').hidden = true; $('market').hidden = true;
   render();
 }
@@ -2146,7 +2396,7 @@ function onCell(i) {
 function onPanel(e) {
   var b = e.target.closest('[data-act]');
   if (!b || b.disabled || !G || G.over) return;
-  var act = b.getAttribute('data-act'), c = selCity();
+  var act = b.getAttribute('data-act'), c = selCity(), hold = ui.sel !== null ? holdAt(G, ui.sel) : null;
   if (act === 'tab') ui.tab = b.getAttribute('data-v');
   else if (act === 'frac') ui.frac = parseFloat(b.getAttribute('data-v'));
   else if (act === 'mode') ui.mode = b.getAttribute('data-v');
@@ -2154,6 +2404,17 @@ function onPanel(e) {
   else if (act === 'tech') { var tkk = b.getAttribute('data-k'); if (startTech(G, 'p', tkk)) pushLog('p', 'Начато исследование: ' + TECHS[tkk].name); }
   else if (act === 're-to') ui.re.to = parseInt(b.getAttribute('data-v'), 10);
   else if (act === 're-hero') ui.re.hero = !ui.re.hero;
+  else if (act === 'wd-to') ui.wd.to = parseInt(b.getAttribute('data-v'), 10);
+  else if (act === 'wd-n' && hold && hold.owner === 'p') {
+    var wu = b.getAttribute('data-u'), wdd = parseInt(b.getAttribute('data-d'), 10);
+    ui.wd[wu] = Math.max(0, Math.min(hold.gar[wu], ui.wd[wu] + wdd));
+  } else if (act === 'wd-send' && hold && hold.owner === 'p') {
+    var wc = cityAt(G, ui.wd.to), wv = { sp: ui.wd.sp, cv: ui.wd.cv, ar: ui.wd.ar };
+    if (wc && withdrawHold(G, 'p', hold, wv, wc.id)) { pushLog('p', 'Отряд вышел из владения в ' + wc.name + ': ' + tot(wv) + ' воинов'); ui.wd.sp = 0; ui.wd.cv = 0; ui.wd.ar = 0; }
+  } else if (act === 'hbuild' && hold) {
+    var hk = b.getAttribute('data-k');
+    if (startHoldBuild(G, 'p', hold, hk)) { pushLog('p', 'Начато во владении: ' + BUILD[hk].name + ' ' + hold.job.to + ' ур.'); ui.flags.hbuild = 1; }
+  }
   else if (act === 're-n' && c) {
     var ru = b.getAttribute('data-u'), dd = parseInt(b.getAttribute('data-d'), 10);
     ui.re[ru] = Math.max(0, Math.min(c.g[ru], ui.re[ru] + dd));
@@ -2189,10 +2450,11 @@ function frame() {
   if (!G) return;
   var now = Date.now(), dt = Math.min(0.5, (now - ui.last) / 1000);
   ui.last = now;
-  if (ui.running && !G.over && ui.speed > 0 && $('market').hidden) tick(G, dt * ui.speed, ['e']);
+  if (ui.running && !G.over && ui.speed > 0 && $('market').hidden) tick(G, dt * ui.speed, G.sides.filter(function (s) { return s !== 'p'; }));
   if (G.ev.length) {
     G.ev.forEach(function (e) {
       pushLog(e.s, e.t); if (e.s === 'p') snd('tick');
+      if (e.fx && (e.s === 'p' || e.s === 'n')) toast(e.t, e.fx);
       if (e.s === 'p' && /Вы разрушили город/.test(e.t)) ui.flags.raze = 1;
       if (e.s === 'p' && /Вы отбили полководца/.test(e.t)) ui.flags.boss = 1;
     });
@@ -2200,10 +2462,10 @@ function frame() {
   }
   if (ui.running && !G.over) {
     G.armies.forEach(function (a) {
-      if (a.side !== 'e' || a.state !== 'out' || ui.seen[a.id]) return;
+      if (a.side === 'p' || a.state !== 'out' || ui.seen[a.id]) return;
       ui.seen[a.id] = 1;
       var tc = cityAt(G, a.cell);
-      if (tc && tc.side === 'p') { pushLog('e', 'Тревога! Армия противника идёт на ' + tc.name); snd('alert'); try { navigator.vibrate([200, 100, 200]); } catch (e) {} ui.dirty = true; }
+      if (tc && tc.side === 'p') { pushLog(a.side, 'Тревога! Армия ' + foeGen(a.side) + ' идёт на ' + tc.name); snd('alert'); try { navigator.vibrate([200, 100, 200]); } catch (e) {} ui.dirty = true; }
     });
     G.bosses.forEach(function (b) {
       if (ui.seen['b' + b.id]) return;
@@ -2211,8 +2473,8 @@ function frame() {
       if (b.side === 'p') { snd('boss'); try { navigator.vibrate([400, 150, 400]); } catch (e) {} }
     });
     var pre = !G.bosses.length && G.nextBoss - G.t <= 20 && G.nextBoss - G.t > 0, near = G.bosses.some(function (b) { return b.side === 'p' && b.left <= 25; });
-    if (pre && !ui.seen['pre' + G.bossWave]) { ui.seen['pre' + G.bossWave] = 1; snd('siren'); pushLog('e', 'Скоро придут нейтральные полководцы. Усильте оборону столицы!'); ui.dirty = true; try { navigator.vibrate([300, 150, 300]); } catch (e) {} }
-    G.bosses.forEach(function (b) { if (b.side === 'p' && b.left <= 25 && !ui.seen['near' + b.id]) { ui.seen['near' + b.id] = 1; snd('siren'); pushLog('e', 'Полководец у ворот столицы!'); ui.dirty = true; try { navigator.vibrate([400, 150, 400]); } catch (e) {} } });
+    if (pre && !ui.seen['pre' + G.bossWave]) { ui.seen['pre' + G.bossWave] = 1; snd('siren'); pushLog('e', 'Скоро придут нейтральные полководцы. Усильте оборону столицы!', true); ui.dirty = true; try { navigator.vibrate([300, 150, 300]); } catch (e) {} }
+    G.bosses.forEach(function (b) { if (b.side === 'p' && b.left <= 25 && !ui.seen['near' + b.id]) { ui.seen['near' + b.id] = 1; snd('siren'); pushLog('e', 'Полководец у ворот столицы!', true); ui.dirty = true; try { navigator.vibrate([400, 150, 400]); } catch (e) {} } });
     var bw = $('bwrap');
     if (bw && ui.alarmOn !== (pre || near)) { ui.alarmOn = pre || near; bw.className = 'bwrap' + (ui.alarmOn ? ' alarm' : ''); }
     if (now - ui.lastSave > 5000) { ui.lastSave = now; saveGame(); }
@@ -2223,13 +2485,13 @@ function frame() {
   if (G.over && !ui.shownOver) { ui.shownOver = true; showOver(); render(); }
 }
 function showOver() {
-  var o = G.over, t, d;
+  var o = G.over, t, d, win = o.winner === 'p', three = G.mode !== 'duel';
   if (o.reason === 'boss') {
-    if (o.winner === 'p') { t = 'Победа'; d = 'Нейтральный полководец разрушил столицу противника, а ваша выстояла.'; }
+    if (win) { t = 'Победа'; d = 'Нейтральный полководец разрушил столицу противника, а ваша выстояла.'; }
     else { t = 'Поражение'; d = 'Нейтральный полководец разрушил вашу столицу. В следующий раз держите больше войск, стройте стены и башни.'; }
-    snd(o.winner === 'p' ? 'win' : 'lose');
-  } else if (o.winner === 'p') { t = 'Победа'; d = 'Вы уничтожили вражескую столицу.'; snd('win'); }
-  else { t = 'Поражение'; d = 'Противник уничтожил вашу столицу.'; snd('lose'); }
+  } else if (win) { t = 'Победа'; d = three ? 'Вы уничтожили столицы обоих противников.' : 'Вы уничтожили вражескую столицу.'; }
+  else { t = 'Поражение'; d = three ? 'Ваша столица уничтожена: ' + SNAME[o.winner].toLowerCase() + ' победили.' : 'Противник уничтожил вашу столицу.'; }
+  snd(win ? 'win' : 'lose');
   try { localStorage.removeItem('mz3-save'); } catch (e) {}
   checkAch();
   $('over-title').textContent = t;
@@ -2267,6 +2529,9 @@ $('hnt').addEventListener('click', function () { ui.hints = !ui.hints; pref('mz3
 document.querySelectorAll('[data-diff]').forEach(function (b) {
   b.addEventListener('click', function () { ui.diff = b.getAttribute('data-diff'); renderTools(); });
 });
+document.querySelectorAll('[data-play]').forEach(function (b) {
+  b.addEventListener('click', function () { ui.play = b.getAttribute('data-play'); pref('mz3-play', ui.play); renderTools(); });
+});
 $('cont').addEventListener('click', function () {
   var d = loadSave();
   if (!d) return;
@@ -2285,6 +2550,7 @@ document.addEventListener('pointerup', function () { setTimeout(function () { ui
 document.addEventListener('pointercancel', function () { ui.pressing = false; });
 
 ui.sound = pref('mz3-snd') !== '0'; ui.hints = pref('mz3-hint') !== '0';
+ui.play = pref('mz3-play'); if (['duel', 'ally', 'ffa'].indexOf(ui.play) < 0) ui.play = 'duel';
 $('ri-g').innerHTML = ICONS.gold; $('ri-w').innerHTML = ICONS.lumber; $('ri-i').innerHTML = ICONS.tunnel;
 G = newGame('human', 'orc');
 selectCell(ownCities(G, 'p')[0].cell);
