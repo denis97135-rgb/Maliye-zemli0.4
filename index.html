@@ -125,7 +125,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media (min-aspect-ratio: 1/1) and (min-width: 560px) {
   .app { max-width: 1180px; display: grid; grid-template-columns: calc(5 * var(--cs) + 20px + 124px) minmax(0, 1fr); gap: 10px 18px; align-items: start; --cs: clamp(34px, calc((100dvh - 108px) / 5), 70px); }
   .app > .top { grid-column: 1 / -1; }
-  .app > .stick { grid-column: 1; grid-row: 2 / span 30; }
+  .app > .stick { grid-column: 1; grid-row: 2 / span 30; position: sticky; top: 0; align-self: start; }
   .app > :not(.top):not(.stick) { grid-column: 2; }
   .top h1 { font-size: 1.35rem; }
   .stick { display: grid; grid-template-columns: auto 116px; gap: 8px; align-items: start; padding-block: 2px 6px; }
@@ -199,6 +199,26 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 :root[data-theme="dark"] .cell .ico { filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
 .board { padding: 3px; border-radius: 12px; background: linear-gradient(160deg, rgba(120,90,50,.18), rgba(60,70,90,.14)); }
 .cell:focus-visible { outline: 3px solid var(--fg); }
+.cell .bdg { position: absolute; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: 14px; min-width: 14px; padding: 0 2px; border-radius: 7px; font-size: 0.55rem; font-weight: 800; line-height: 1; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.6); pointer-events: none; }
+.cell .bdg svg { width: 9px; height: 9px; flex: none; }
+.cell .bd-b { left: 2px; top: 38%; background: #2e9d4f; }
+.cell .bd-q { right: 2px; top: 38%; background: #c9791c; }
+@media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 620px) {
+  .app { max-width: 1560px; --cs: clamp(70px, calc((100dvh - 130px) / 5), 138px); grid-template-columns: calc(5 * var(--cs) + 20px + 150px) minmax(0, 1fr); }
+  .stick { grid-template-columns: auto 142px; }
+  .top h1 { font-size: 1.7rem; }
+  .cell .cnt { font-size: 1.5rem; }
+  .stick .cell .cnt { font-size: 1.4rem; }
+  .stick .cell .ico { width: 28px; height: 28px; }
+  .stick .cell .co { font-size: 0.7rem; }
+  .cell .bdg { height: 20px; min-width: 20px; font-size: 0.8rem; border-radius: 10px; }
+  .cell .bdg svg { width: 13px; height: 13px; }
+  .mk { font-size: 0.95rem; padding: 2px 9px; }
+  .chip .v { font-size: 1.2rem; }
+  .chip .s { font-size: 0.8rem; }
+  .clock .time { font-size: 1.25rem; }
+  .speed button { min-height: 38px; }
+}
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .panel p { margin: 0; }
@@ -1701,11 +1721,15 @@ function updDyn() {
 
 /* ----- board ----- */
 function cellHtml(i) {
-  var c = cityAt(G, i), l = lairAt(G, i), hd = holdAt(G, i), cls = 'cell', icon = '', cnt = '', nm = '', lbl;
+  var c = cityAt(G, i), l = lairAt(G, i), hd = holdAt(G, i), cls = 'cell', icon = '', cnt = '', nm = '', lbl, bdg = '';
   if (c) {
     cls += ' o-' + c.side; icon = G.races[c.side].id === 'orc' ? ICONS.orc : G.races[c.side].id === 'elf' ? ICONS.elf : ICONS.city;
     if (c.ready) { cnt = tot(cityUnits(c)); nm = c.name + ' · ' + c.lvl; if (c.cap) cls += ' cap'; } else { cnt = '…'; nm = 'строится'; }
     lbl = 'Город ' + c.name + (c.cap ? ', столица' : '');
+    if (c.side === 'p' && c.ready) {
+      if (!c.job) { bdg += '<span class="bdg bd-b" title="Строитель свободен"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 6l5 5M10 9l5-5 5 5-5 5M11 13L5 19a1.5 1.5 0 0 0 2 2l6-6"/></svg></span>'; lbl += ', строитель свободен'; }
+      if (c.train.length) { bdg += '<span class="bdg bd-q" title="Войск в заказе"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L18 6M14 6h4v4M5 14l5 5"/></svg>' + c.train.length + '</span>'; lbl += ', в заказе войск: ' + c.train.length; }
+    }
   } else if (l) {
     cls += ' lair'; icon = ICONS[l.type]; cnt = Math.round(l.P); nm = lairMon(l);
     lbl = LAIRS[l.type].name + ', ' + nm + ', сила ' + Math.round(l.P);
@@ -1719,7 +1743,7 @@ function cellHtml(i) {
   return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + cellName(i) + ': ' + esc(lbl) + ', ' + TERR[G.terrain[i]].name.toLowerCase() + '">' +
     '<svg class="tr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + terrSvg(G.terrain[i], i) + '</svg><span class="co">' + cellName(i) + '</span>' +
     '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' +
-    '<span class="cnt">' + cnt + '</span><span class="nm">' + esc(nm) + '</span></button>';
+    '<span class="cnt">' + cnt + '</span><span class="nm">' + esc(nm) + '</span>' + bdg + '</button>';
 }
 function renderBoard() {
   var h = '';
