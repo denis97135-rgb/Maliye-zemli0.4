@@ -466,6 +466,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Боты умнее: если в цель их похода пришло подкрепление и победа уже невозможна, они разворачивают армию. Добыча ботов: лёгкий ×0,9, обычный ×1,1, тяжёлый ×1,3.</li>
         <li>Город стал детальнее: фон с дорогой и травой, свет и тени у зданий, окна, факелы, дым кузницы и другие мелочи.</li>
         <li>В PvP скорость и пауза общие: по умолчанию 1×. Если один игрок нажал другую скорость или паузу, у друга эта кнопка мигает 10 секунд; нажмёт её, и изменение вступит в силу, иначе скорость не изменится.</li>
         <li>Тёмная тема теперь по умолчанию; переключатель «Тема» в верхней строке.</li>
@@ -628,7 +629,7 @@ var HOLDS = {
   tunnel: { name: 'Штольня',        res: 'i', rate: 1.1, mul: 0.65 }
 };
 var HKEYS = ['gold', 'lumber', 'tunnel'];
-var DIFFS = { pvp: { name: 'PvP', boss: 1, inc: 1, think: 2, start: 300, margin: 1.3 }, easy: { name: 'Лёгкий', boss: 0.7, inc: 0.8, think: 3, start: 480, margin: 2.0 }, normal: { name: 'Обычный', boss: 0.9, inc: 1, think: 2, start: 300, margin: 1.3 }, hard: { name: 'Тяжёлый', boss: 1.0, inc: 1.2, think: 1.5, start: 240, margin: 1.2 } };
+var DIFFS = { pvp: { name: 'PvP', boss: 1, inc: 1, think: 2, start: 300, margin: 1.3 }, easy: { name: 'Лёгкий', boss: 0.7, inc: 0.9, think: 3, start: 480, margin: 2.0 }, normal: { name: 'Обычный', boss: 0.9, inc: 1.1, think: 2, start: 300, margin: 1.3 }, hard: { name: 'Тяжёлый', boss: 1.0, inc: 1.3, think: 1.5, start: 240, margin: 1.2 } };
 var HERO_XP = [0, 50, 130, 250, 420];
 var BOSS_MULT = 2.0, BOSS_SPC = 30;
 /* forge: each forge level unlocks one more upgrade step for every unit type; upgraded units hit harder but cost more to train */
@@ -1790,7 +1791,18 @@ function aiTech(g, side, reserve) {
     return;
   }
 }
+/* a march that no longer has a chance (the target got reinforced, changed hands...) is called back instead of dying on the walls */
+function aiReview(g, side) {
+  armiesOf(g, side).forEach(function (a) {
+    if (a.state !== 'out') return;
+    var ti = targetInfo(g, side, a.cell), td = targetDef(g, a.cell);
+    if (!ti || !td || ti.modes.indexOf(a.mode) < 0) { recall(g, a); return; }
+    var r = calc(g, { side: side, u: a.u, hero: a.hero }, td);
+    if (!(r.win && r.a >= 1.1 * r.d)) recall(g, a);
+  });
+}
 function aiThink(g, side) {
+  aiReview(g, side);
   var bsx = bossFor(g, side);
   if (bsx) { aiPanic(g, side, bsx); return; }
   var res = g.res[side], reserve = { g: 0, w: 0, i: 0 };
@@ -1832,7 +1844,7 @@ var ICONS = {
   tunnel: '<path d="M4 20c0-8 4-12 8-12s8 4 8 12M9 20v-5a3 3 0 0 1 6 0v5M12 4V2"/>'
 };
 var G = null;
-var NEWS_VER = '4.9';
+var NEWS_VER = '5.0';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
