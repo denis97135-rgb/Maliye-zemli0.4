@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
 <title>Малые земли</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17202a">
+<link rel="preconnect" href="https://0.peerjs.com" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<script>try { var th = localStorage.getItem("mz3-theme"); if (th === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) {}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
@@ -368,7 +371,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 <div class="app">
   <div class="top">
     <h1>Малые земли</h1>
-    <span class="tools"><button class="linkbtn" id="snd" type="button">Звук</button><button class="linkbtn" id="hnt" type="button">Подсказки</button><button class="linkbtn" id="fsb" type="button" hidden>Во весь экран</button><button class="linkbtn" id="achb" type="button">Награды</button><button class="linkbtn" id="newgame" type="button">Заново</button></span>
+    <span class="tools"><button class="linkbtn" id="snd" type="button">Звук</button><button class="linkbtn" id="hnt" type="button">Подсказки</button><button class="linkbtn" id="thm" type="button">Тема</button><button class="linkbtn" id="fsb" type="button" hidden>Во весь экран</button><button class="linkbtn" id="achb" type="button">Награды</button><button class="linkbtn" id="newgame" type="button">Заново</button></span>
   </div>
   <p class="rotate" id="rot">Лучше играть, повернув телефон горизонтально.</p>
   <div class="stick">
@@ -458,6 +461,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Тёмная тема теперь по умолчанию; переключатель «Тема» в верхней строке.</li>
         <li>Версия для ПК: на клетках нарисованы миниатюры городов трёх рас, руин, логов, пещер и шахт; клетки и подписи крупнее. На телефоне вид прежний.</li>
         <li>Кнопка «Во весь экран» убирает адресную строку в браузере телефона (в установленном приложении её и так нет).</li>
         <li>Новый режим «С другом (PvP)»: 1 × 1 по ссылке. Выберите режим и расу, отправьте ссылку другу, и партия начнётся, когда он подключится.</li>
@@ -1821,7 +1825,7 @@ var ICONS = {
   tunnel: '<path d="M4 20c0-8 4-12 8-12s8 4 8 12M9 20v-5a3 3 0 0 1 6 0v5M12 4V2"/>'
 };
 var G = null;
-var NEWS_VER = '4.3';
+var NEWS_VER = '4.5';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2791,7 +2795,7 @@ function renderAch() {
 /* ----- actions ----- */
 /* ===== PvP over WebRTC (PeerJS): the host runs the match, the guest sees a mirrored copy and sends commands ===== */
 var net = { role: null, peer: null, conn: null, lastSnap: 0, evq: [], needTerrain: true, away: false, lastIn: 0, lastPing: 0, inTick: false, inGame: false, lost: false, closing: false, hostId: '', race: '', hostRace: '' };
-var PEER_SRC = ['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+var PEER_SRC = ['peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
 var NETFN = {
   startBuild: ['g', 'c', 'v', 'v'], demolish: ['g', 'c', 'v'], startCityUp: ['g', 'c'], enqueue: ['g', 'c', 'v', 'v'],
   startTech: ['g', 's', 'v'], startForgeUp: ['g', 's', 'v'], startHoldBuild: ['g', 's', 'h', 'v'], withdrawHold: ['g', 's', 'h', 'v', 'cid'],
@@ -2799,17 +2803,21 @@ var NETFN = {
   sendArmy: ['g', 's', 'cid', 'v', 'v', 'v', 'v'], recall: ['g', 'a']
 };
 var NETORIG = {};
+var netLoading = null;
+/* all sources are tried at once: the first that loads wins (a local peerjs.min.js next to index.html is the fastest) */
 function netLoad(ok, fail) {
   if (window.Peer) { ok(); return; }
-  var i = 0;
-  (function next() {
-    if (i >= PEER_SRC.length) { fail('Не удалось загрузить сетевую библиотеку. Проверьте интернет и попробуйте ещё раз.'); return; }
-    var s = document.createElement('script');
-    s.src = PEER_SRC[i++];
-    s.onload = function () { if (window.Peer) ok(); else next(); };
-    s.onerror = function () { s.remove(); next(); };
-    document.head.appendChild(s);
-  })();
+  if (!netLoading) {
+    netLoading = { cbs: [], done: false, left: PEER_SRC.length };
+    var fin = function (good) { if (netLoading.done) return; netLoading.done = true; var cbs = netLoading.cbs; netLoading = null; cbs.forEach(function (c) { good ? c[0]() : c[1]('Не удалось загрузить сетевую библиотеку. Проверьте интернет или отключите блокировщики и попробуйте ещё раз.'); }); };
+    PEER_SRC.forEach(function (src) {
+      var s = document.createElement('script'), tm = setTimeout(function () { miss(); }, 6000), gone = false;
+      function miss() { if (gone) return; gone = true; clearTimeout(tm); s.remove(); if (netLoading && --netLoading.left <= 0) fin(false); }
+      s.onload = function () { if (gone) return; gone = true; clearTimeout(tm); if (window.Peer) fin(true); else if (netLoading && --netLoading.left <= 0) fin(false); };
+      s.onerror = miss; s.src = src; document.head.appendChild(s);
+    });
+  }
+  netLoading.cbs.push([ok, fail]);
 }
 function netSend(m) { try { if (net.conn && net.conn.open) net.conn.send(m); } catch (e) {} }
 function swapSide(v) {
@@ -2925,13 +2933,16 @@ function enterGame(msg) {
 /* host */
 function netHost(race) {
   netClose();
-  net.role = 'host'; net.hostRace = race;
-  $('start').hidden = true; $('lobby').hidden = false; $('lobby-link').value = ''; $('lobby-st').textContent = 'Готовим ссылку…';
+  net.role = 'host'; net.hostRace = race; net.id = '';
+  $('start').hidden = true; $('lobby').hidden = false; $('lobby-link').value = ''; $('lobby-st').textContent = 'Загружаем сетевую библиотеку…';
   netLoad(function () {
+    $('lobby-st').textContent = 'Подключаемся к серверу соединений…';
     var id = 'mz' + Math.random().toString(36).slice(2, 10), p;
     try { p = new Peer(id, { debug: 0 }); } catch (e) { $('lobby-st').textContent = 'Не удалось запустить соединение.'; return; }
     net.peer = p;
+    var openTm = setTimeout(function () { if (net.peer === p && !net.id) $('lobby-st').textContent = 'Не удаётся связаться с сервером соединений (0.peerjs.com). Возможно, его блокирует ваша сеть, провайдер или расширение браузера. Попробуйте другую сеть, мобильный интернет или VPN и нажмите «Отмена», затем выберите режим снова.'; }, 12000);
     p.on('open', function (pid) {
+      clearTimeout(openTm); net.id = pid;
       $('lobby-link').value = location.origin + location.pathname + '#pvp=' + pid;
       $('lobby-st').textContent = 'Ссылка готова. Ждём друга…';
     });
@@ -2976,10 +2987,12 @@ function netJoin(hostId, race) {
     var p;
     try { p = new Peer({ debug: 0 }); } catch (e) { $('join-st').textContent = 'Не удалось запустить соединение.'; return; }
     net.peer = p;
+    var jt = setTimeout(function () { if (net.peer === p && !net.inGame) $('join-st').textContent = 'Не удаётся подключиться: сервер соединений или друг недоступны. Проверьте, что друг держит игру открытой, и попробуйте другую сеть или VPN.'; }, 15000);
     p.on('open', function () {
+      $('join-st').textContent = 'Ищем друга…';
       var c = p.connect(hostId, { reliable: true, serialization: 'json' });
       net.conn = c;
-      c.on('open', function () { net.lastIn = Date.now(); c.send({ t: 'hello', race: race }); });
+      c.on('open', function () { clearTimeout(jt); net.lastIn = Date.now(); c.send({ t: 'hello', race: race }); $('join-st').textContent = 'Ждём начала партии…'; });
       c.on('data', netGuestMsg);
       c.on('close', function () { if (net.conn === c) { if (!net.inGame && !net.closing) $('join-st').textContent = 'Соединение закрыто.'; netLost(); } });
       c.on('error', function () { if (net.conn === c) netLost(); });
@@ -3253,13 +3266,18 @@ $('ach-close').addEventListener('click', function () { $('ach').hidden = true; }
   });
   document.addEventListener('fullscreenchange', function () { b.textContent = document.fullscreenElement ? 'Свернуть' : 'Во весь экран'; });
 })();
+$('thm').addEventListener('click', function () {
+  var l = document.documentElement.getAttribute('data-theme') !== 'light';
+  document.documentElement.setAttribute('data-theme', l ? 'light' : 'dark'); pref('mz3-theme', l ? 'light' : 'dark');
+  try { document.querySelector('meta[name=theme-color]').setAttribute('content', l ? '#f3efe6' : '#17202a'); } catch (e) {}
+});
 $('hnt').addEventListener('click', function () { ui.hints = !ui.hints; pref('mz3-hint', ui.hints ? '1' : '0'); renderTools(); renderHint(); });
 document.querySelectorAll('[data-diff]').forEach(function (b) {
   b.addEventListener('click', function () { ui.diff = b.getAttribute('data-diff'); renderTools(); });
 });
 function showStart() { ui.running = false; ui.dlg = null; renderDialog(); renderTools(); $('start').hidden = true; $('modes').hidden = false; }
 document.querySelectorAll('[data-play]').forEach(function (b) {
-  b.addEventListener('click', function () { ui.play = b.getAttribute('data-play'); if (ui.play !== 'pvp') pref('mz3-play', ui.play); renderTools(); $('modes').hidden = true; $('start').hidden = false; });
+  b.addEventListener('click', function () { ui.play = b.getAttribute('data-play'); if (ui.play !== 'pvp') pref('mz3-play', ui.play); else netLoad(function () {}, function () {}); renderTools(); $('modes').hidden = true; $('start').hidden = false; });
 });
 $('back-modes').addEventListener('click', function () { $('start').hidden = true; $('modes').hidden = false; });
 $('cont').addEventListener('click', function () {
@@ -3300,7 +3318,7 @@ render();
 try { var nd = $('news'), ns = nd.querySelector('summary'); if (pref('mz3-seen') !== NEWS_VER) ns.textContent = 'Что нового · есть обновления'; nd.addEventListener('toggle', function () { if (nd.open) { pref('mz3-seen', NEWS_VER); ns.textContent = 'Что нового'; } }); } catch (e) {}
 (function () {
   var m = /[#&]pvp=([\w-]+)/.exec(location.hash || '');
-  if (m) { net.hostId = m[1]; $('modes').hidden = true; $('join').hidden = false; }
+  if (m) { netLoad(function () {}, function () {}); net.hostId = m[1]; $('modes').hidden = true; $('join').hidden = false; }
 })();
 setInterval(frame, 100);
 </script>
