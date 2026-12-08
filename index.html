@@ -249,7 +249,11 @@ body.dlg-open { padding-bottom: 55vh; }
 .legend .l-f { border: 2px solid var(--f); background: var(--f-tint); }
 .netmsg { position: fixed; z-index: 60; left: 0; right: 0; top: 0; display: flex; gap: 10px; justify-content: center; align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; background: #b3402a; color: #fff; font-size: .9rem; }
 .netmsg[hidden] { display: none; }
-.pvp .speed { display: none; }
+.speed button.pend { animation: spdblink .8s ease-in-out infinite alternate; background: #e9a83a; color: #1a1205; }
+.speed button.mine { outline: 2px dashed var(--accent); outline-offset: -3px; }
+@keyframes spdblink { from { filter: brightness(1); } to { filter: brightness(1.35); box-shadow: inset 0 0 0 3px #fff8; } }
+.spdnote { font-size: .78rem; color: var(--muted); text-align: center; min-height: 1em; }
+.spdnote b { color: var(--fg); }
 .linkbox { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); font: inherit; font-size: .85rem; }
 .toasts { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%); width: min(92vw, 460px); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border-radius: 10px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-left: 6px solid #3a7bd5; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-size: 0.92rem; animation: tin .25s ease-out; }
@@ -384,6 +388,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         <button type="button" data-speed="2" aria-pressed="true">2×</button>
         <button type="button" data-speed="4" aria-pressed="false">4×</button>
       </div>
+      <div class="spdnote" id="spdnote" hidden></div>
       <button class="btn sm" id="exch" type="button">Обмен</button>
     </div>
     <div class="res">
@@ -461,6 +466,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>В PvP скорость и пауза общие: по умолчанию 1×. Если один игрок нажал другую скорость или паузу, у друга эта кнопка мигает 10 секунд; нажмёт её, и изменение вступит в силу, иначе скорость не изменится.</li>
         <li>Тёмная тема теперь по умолчанию; переключатель «Тема» в верхней строке.</li>
         <li>Версия для ПК: на клетках нарисованы миниатюры городов трёх рас, руин, логов, пещер и шахт; клетки и подписи крупнее. На телефоне вид прежний.</li>
         <li>Кнопка «Во весь экран» убирает адресную строку в браузере телефона (в установленном приложении её и так нет).</li>
@@ -1825,7 +1831,7 @@ var ICONS = {
   tunnel: '<path d="M4 20c0-8 4-12 8-12s8 4 8 12M9 20v-5a3 3 0 0 1 6 0v5M12 4V2"/>'
 };
 var G = null;
-var NEWS_VER = '4.6';
+var NEWS_VER = '4.7';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2053,8 +2059,18 @@ function renderRes() {
   });
   $('clock').textContent = mmss(G.t);
   document.querySelectorAll('[data-speed]').forEach(function (b) {
-    b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-speed'), 10) === ui.speed));
+    var sv = parseInt(b.getAttribute('data-speed'), 10), vt = G.pvp ? G.vote : null;
+    b.setAttribute('aria-pressed', String(sv === ui.speed));
+    b.classList.toggle('pend', !!(vt && vt.from !== 'p' && vt.to === sv));
+    b.classList.toggle('mine', !!(vt && vt.from === 'p' && vt.to === sv));
   });
+  var sn = $('spdnote');
+  if (sn) {
+    var v = G.pvp && G.vote && !G.over ? G.vote : null;
+    sn.hidden = !v;
+    if (v) sn.innerHTML = v.from === 'p' ? 'Вы предложили <b>' + SPD_NAME[v.to] + '</b> · ждём друга ' + Math.max(0, Math.ceil(v.left)) + ' с' : 'Друг предлагает <b>' + SPD_NAME[v.to] + '</b> · нажмите её, чтобы согласиться · ' + Math.max(0, Math.ceil(v.left)) + ' с';
+    else if (G.pvp && G.spd === 0 && !G.over) { sn.hidden = false; sn.textContent = 'Игра на паузе'; }
+  }
 }
 function renderLegend() {
   var e = $('lg-e'), f = $('lg-f');
@@ -2846,6 +2862,20 @@ function flipText(t) {
   if ((m = /^Герой (\S+) готов/.exec(t))) return t;
   return t;
 }
+/* shared game speed in PvP: a change is only a proposal; the other player has 10 s to confirm it by pressing the same button */
+var SPD_NAME = { 0: 'Пауза', 1: '1×', 2: '2×', 4: '4×' }, VOTE_T = 10;
+function pvpSpeed(g, side, to) {
+  if (!g || !g.pvp || g.over || [0, 1, 2, 4].indexOf(to) < 0) return;
+  var other = side === 'p' ? 'e' : 'p';
+  if (to === g.spd) { if (g.vote && g.vote.from === side) g.vote = null; return; }
+  if ((g.vote && g.vote.from === other && g.vote.to === to) || (net.role === 'host' && net.away)) {
+    g.spd = to; g.vote = null; ev(g, 'n', to === 0 ? 'Игра на паузе по согласию обоих игроков' : 'Скорость игры: ' + SPD_NAME[to] + ' (оба согласны)');
+  } else g.vote = { from: side, to: to, left: VOTE_T };
+}
+function netSpeedClick(to) {
+  if (net.role === 'host') { pvpSpeed(G, 'p', to); net.lastSnap = 0; ui.dirty = true; }
+  else if (net.role === 'guest' && net.conn && net.conn.open && !net.lost) netSend({ t: 'spd', to: to });
+}
 function netSnap() {
   var o = {}, k;
   for (k in G) if (k !== 'ev' && (k !== 'terrain' || net.needTerrain)) o[k] = G[k];
@@ -2930,7 +2960,7 @@ function enterGame(msg) {
   ui.flags = {}; ui.sent = 0; ui.seen = {};
   G.armies.forEach(function (a) { ui.seen[a.id] = 1; }); G.bosses.forEach(function (b) { ui.seen['b' + b.id] = 1; });
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
-  if (G.pvp) { ui.speed = 2; document.body.classList.add('pvp'); } else document.body.classList.remove('pvp');
+  if (G.pvp) { ui.speed = G.spd === undefined ? 1 : G.spd; document.body.classList.add('pvp'); } else document.body.classList.remove('pvp');
   pushLog('n', msg, true);
   $('start').hidden = true; $('modes').hidden = true; $('over').hidden = true; $('market').hidden = true; $('lobby').hidden = true; $('join').hidden = true;
   render();
@@ -2978,10 +3008,11 @@ function netHostMsg(m) {
   if (m.t === 'hello') {
     if (!RACES[m.race]) return;
     if (!G || !G.pvp) {
-      G = newGame(net.hostRace, m.race, 'pvp', 'duel'); G.pvp = true; net.away = false; net.needTerrain = true; net.evq = []; net.lastSnap = 0;
+      G = newGame(net.hostRace, m.race, 'pvp', 'duel'); G.pvp = true; G.spd = 1; G.vote = null; net.away = false; net.needTerrain = true; net.evq = []; net.lastSnap = 0;
       enterGame('Партия с другом началась. Чтобы победить, разрушьте все города друга, а затем его столицу.');
     } else { net.needTerrain = true; net.lastSnap = 0; netAway(false); }
   } else if (m.t === 'cmd') netCmd(m);
+  else if (m.t === 'spd') { pvpSpeed(G, 'e', m.to); net.lastSnap = 0; }
 }
 /* guest */
 function netJoin(hostId, race) {
@@ -3136,6 +3167,12 @@ function frame() {
   if (!G) return;
   var now = Date.now(), dt = Math.min(G.pvp ? 2 : 0.5, (now - ui.last) / 1000);
   ui.last = now;
+  if (G.pvp) {
+    if (G.spd === undefined) G.spd = 1;
+    ui.speed = G.spd;
+    if (G.vote && !G.over) { G.vote.left -= (now - (ui.vt || now)) / 1000; if (G.vote.left <= 0 && net.role !== 'guest') { G.vote = null; ui.dirty = true; } }
+    ui.vt = now;
+  }
   if (net.role === 'guest') {
     if (net.inGame && !net.lost && ui.running && !G.over) {
       var gev = G.ev, gov = G.over; G.ev = []; net.inTick = true;
@@ -3244,7 +3281,7 @@ $('marches').addEventListener('click', function (e) {
   render();
 });
 document.querySelectorAll('[data-speed]').forEach(function (b) {
-  b.addEventListener('click', function () { ui.speed = parseInt(b.getAttribute('data-speed'), 10); renderRes(); });
+  b.addEventListener('click', function () { var to = parseInt(b.getAttribute('data-speed'), 10); if (G && G.pvp) { netSpeedClick(to); renderRes(); return; } ui.speed = to; renderRes(); });
 });
 $('exch').addEventListener('click', function () { if (!G) return; renderMarket(); $('market').hidden = false; });
 $('market-close').addEventListener('click', function () { $('market').hidden = true; ui.last = Date.now(); });
