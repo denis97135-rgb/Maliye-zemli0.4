@@ -213,6 +213,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 22px rgba(0,0,0,.28);
   padding: 0 16px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
 .dlg p { margin: 0; }
+.stt { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.stt th, .stt td { padding: 5px 4px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.stt th:first-child, .stt td:first-child { text-align: left; color: var(--muted); font-weight: 400; }
+.stt thead th { border-top: 0; font-family: var(--display); font-size: 0.95rem; vertical-align: bottom; }
+.stt .c-p { color: var(--p); } .stt .c-e { color: var(--e); } .stt .c-f { color: var(--f); }
+.stt tr.fin td { font-weight: 700; }
 .dlg-head { position: sticky; top: 0; z-index: 2; background: var(--surface); display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0 8px; border-bottom: 1px solid var(--line); }
 .dlg-head strong { font-family: var(--display); font-size: 1.2rem; }
 body.dlg-open { padding-bottom: 55vh; }
@@ -238,6 +244,10 @@ body.dlg-open { padding-bottom: 55vh; }
 .legend .l-m { border: 2px dashed #b3382c; background: rgba(120,28,22,.4); }
 .legend .l-e { border: 2px solid var(--e); background: var(--e-tint); }
 .legend .l-f { border: 2px solid var(--f); background: var(--f-tint); }
+.netmsg { position: fixed; z-index: 60; left: 0; right: 0; top: 0; display: flex; gap: 10px; justify-content: center; align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; background: #b3402a; color: #fff; font-size: .9rem; }
+.netmsg[hidden] { display: none; }
+.pvp .speed { display: none; }
+.linkbox { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); font: inherit; font-size: .85rem; }
 .toasts { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%); width: min(92vw, 460px); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border-radius: 10px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-left: 6px solid #3a7bd5; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-size: 0.92rem; animation: tin .25s ease-out; }
 .toast b { font-size: 0.7rem; text-transform: uppercase; letter-spacing: .08em; color: #3a7bd5; }
@@ -249,7 +259,24 @@ body.dlg-open { padding-bottom: 55vh; }
 .fxc { font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; color: #fff; }
 .fxc.good { background: #2e9d4f; } .fxc.bad { background: #c8322a; }
 
+@media (prefers-color-scheme: dark) and (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 620px) {
+  :root:not([data-theme="light"]) .cell .cnt { background: rgba(14,20,30,.82); color: var(--fg); }
+  :root:not([data-theme="light"]) .cell .nm { background: rgba(14,20,30,.6); }
+}
+.cell .tmini { display: none; }
+.cell.o-p { --ow: var(--p); } .cell.o-e { --ow: var(--e); } .cell.o-f { --ow: var(--f); }
+.cell .sc { fill: var(--ow, var(--n)); }
 @media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 620px) {
+  .cell .tmini { display: block; position: absolute; left: 5%; top: 7%; width: 90%; height: auto; z-index: 1; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.32)); transition: transform .15s; }
+  .cell:hover .tmini { transform: translateY(-2px) scale(1.04); }
+  .cell .ico { display: none; }
+  .cell { justify-content: flex-end; gap: 1px; padding-bottom: 5px; border-radius: 12px; }
+  .cell .cnt { position: relative; z-index: 2; padding: 1px 9px; border-radius: 12px; background: rgba(255,255,255,.86); font-size: 1.2rem; text-shadow: none; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .cell .nm { position: relative; z-index: 2; font-size: 0.68rem; padding: 0 6px; border-radius: 6px; background: rgba(255,255,255,.55); color: var(--fg); }
+  .cell.empty .cnt { display: none; } .cell.empty .nm { display: none; }
+  .cell.sel { outline-width: 4px; }
+  .board { gap: 7px; padding: 6px; border-radius: 16px; box-shadow: inset 0 2px 8px rgba(0,0,0,.2); }
+  .stick .cell .cnt { font-size: 1.2rem; }
   .app { max-width: 1560px; --cs: clamp(70px, calc((100dvh - 130px) / 5), 138px); grid-template-columns: calc(5 * var(--cs) + 20px + 150px) minmax(0, 1fr); }
   .stick { grid-template-columns: auto 142px; }
   .top h1 { font-size: 1.7rem; }
@@ -257,7 +284,8 @@ body.dlg-open { padding-bottom: 55vh; }
   .stick .cell .cnt { font-size: 1.4rem; }
   .stick .cell .ico { width: 28px; height: 28px; }
   .stick .cell .co { font-size: 0.7rem; }
-  .cell .bdg { height: 20px; min-width: 20px; font-size: 0.8rem; border-radius: 10px; }
+  .cell .bdg { height: 20px; min-width: 20px; font-size: 0.8rem; border-radius: 10px; z-index: 3; }
+  :root[data-theme="dark"] .cell .cnt { background: rgba(14,20,30,.82); color: var(--fg); } :root[data-theme="dark"] .cell .nm { background: rgba(14,20,30,.6); }
   .cell .bdg svg { width: 13px; height: 13px; }
   .mk { font-size: 0.95rem; padding: 2px 9px; }
   .chip .v { font-size: 1.2rem; }
@@ -340,7 +368,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 <div class="app">
   <div class="top">
     <h1>Малые земли</h1>
-    <span class="tools"><button class="linkbtn" id="snd" type="button">Звук</button><button class="linkbtn" id="hnt" type="button">Подсказки</button><button class="linkbtn" id="achb" type="button">Награды</button><button class="linkbtn" id="newgame" type="button">Заново</button></span>
+    <span class="tools"><button class="linkbtn" id="snd" type="button">Звук</button><button class="linkbtn" id="hnt" type="button">Подсказки</button><button class="linkbtn" id="fsb" type="button" hidden>Во весь экран</button><button class="linkbtn" id="achb" type="button">Награды</button><button class="linkbtn" id="newgame" type="button">Заново</button></span>
   </div>
   <p class="rotate" id="rot">Лучше играть, повернув телефон горизонтально.</p>
   <div class="stick">
@@ -390,6 +418,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <li>Во владении, которое вы захватили, можно построить стену и башню (они усиливают охрану и пропадают вместе с владением). Гарнизон владения можно вернуть в любой свой город кнопкой в его карточке.</li>
       <li>Режимы на троих: в третьем углу карты появляется ещё один бот (бирюзовый). «Союз ботов»: красный и бирюзовый друг с другом не воюют, бьют только вас. «Каждый за себя»: воюют все со всеми. Столица уничтоженного бота выводит его из игры, вы выигрываете, когда выбиты все боты, и проигрываете, когда падает ваша столица.</li>
       <li>Кузница: каждый её уровень (до 3) открывает ещё одну ступень улучшения войск. Улучшение покупается за ресурсы для каждого вида воинов отдельно, действует сразу на всех воинов этого вида: +25% к атаке и защите за ступень. Но набор улучшенных воинов дороже на 30% за ступень.</li>
+      <li>Самое дорогое исследование «Воинская академия» (нужны строевая подготовка, столица 3 уровня и склад: цена выше стартового лимита): ещё 30% к скорости набора войск.</li>
+      <li>В конце партии показывается сводка: сколько убито, потеряно, обучено, какие победы и добыча у вас и у ботов.</li>
       <li>Часть артефактов (Рог вожака, Перо феникса, Кольцо бури, Плащ странника) ускоряет армию с героем: каждый на 6%.</li>
       <li>Партия сохраняется сама, продолжить можно с начального экрана.</li>
       <li>Армия после возвращения отдыхает 30 секунд и в это время в поход не идёт.</li>
@@ -420,10 +450,20 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         <strong>1 × 1 × 1</strong>
         <span>Трое игроков, каждый сам за себя: воюют все со всеми.</span>
       </button>
+      <button class="race" type="button" data-play="pvp">
+        <strong>С другом (PvP)</strong>
+        <span>1 × 1 против живого игрока: вы получите ссылку, друг откроет её и подключится к вашей партии.</span>
+      </button>
     </div>
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Версия для ПК: на клетках нарисованы миниатюры городов трёх рас, руин, логов, пещер и шахт; клетки и подписи крупнее. На телефоне вид прежний.</li>
+        <li>Кнопка «Во весь экран» убирает адресную строку в браузере телефона (в установленном приложении её и так нет).</li>
+        <li>Новый режим «С другом (PvP)»: 1 × 1 по ссылке. Выберите режим и расу, отправьте ссылку другу, и партия начнётся, когда он подключится.</li>
+        <li>Нейтральные полководцы с 5-й волны сильнее на 15%.</li>
+        <li>Воинская академия: самое дорогое исследование, ускоряет набор войск на 30%.</li>
+        <li>После партии появляется сводка боёв: убито, потеряно, обучено, победы и добыча у вас и у ботов.</li>
         <li>Кузница теперь улучшает войска: 3 уровня кузницы открывают 3 ступени, улучшенные воины сильнее и дороже.</li>
         <li>Четыре артефакта ускоряют армию с героем.</li>
         <li>Город стал интерактивным: нажмите на крепость (улучшение, герой, технологии), на пустое место (выбрать здание) или на здание (улучшить, снести). Окна открываются под картой.</li>
@@ -441,12 +481,38 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
+<div class="netmsg" id="netmsg" hidden><span id="netmsg-t"></span><button class="btn" id="netmsg-b" type="button" hidden>Переподключиться</button></div>
+
+<div class="overlay" id="lobby" hidden>
+  <div class="sheet">
+    <h2>Игра с другом</h2>
+    <p id="lobby-st">Готовим ссылку…</p>
+    <input class="linkbox" id="lobby-link" readonly aria-label="Ссылка для друга" value="">
+    <div class="xrow"><button class="btn primary" id="lobby-copy" type="button">Скопировать ссылку</button><button class="btn" id="lobby-share" type="button" hidden>Поделиться</button></div>
+    <p class="small muted">Отправьте ссылку другу. Как только он откроет её и выберет расу, партия начнётся сама. Партию считает ваше устройство: не закрывайте эту вкладку и держите её открытой. Если друг отключится, его город возьмёт на себя бот, пока друг не вернётся по той же ссылке.</p>
+    <button class="linkbtn" id="lobby-cancel" type="button">Отмена</button>
+  </div>
+</div>
+
+<div class="overlay" id="join" hidden>
+  <div class="sheet">
+    <h2>Вас зовут в игру</h2>
+    <p id="join-st">Друг приглашает вас на партию 1 × 1 «Малые земли». Выберите расу.</p>
+    <div class="races">
+      <button class="race" type="button" data-jrace="human"><strong>Люди</strong><span>Богатая торговля и крепкие стены.</span></button>
+      <button class="race" type="button" data-jrace="orc"><strong>Орки</strong><span>Напор и добыча с боя.</span></button>
+      <button class="race" type="button" data-jrace="elf"><strong>Эльфы</strong><span>Лучники и лес. Герой лечит армию.</span></button>
+    </div>
+    <button class="linkbtn" id="join-cancel" type="button">Играть в одиночку</button>
+  </div>
+</div>
+
 <div class="overlay" id="start" hidden>
   <div class="sheet">
     <h2>Малые земли</h2>
     <p>Небольшая стратегия на одного: развивайте город, грабьте логова и уничтожьте города врага, а затем и его столицу раньше, чем он сделает то же с вами.</p>
     <div class="xrow"><p class="small muted" id="play-desc" style="margin:0"></p><button class="linkbtn" id="back-modes" type="button">Сменить режим</button></div>
-    <div><div class="small muted" style="margin-bottom:6px">Сложность ботов</div>
+    <div id="diff-box"><div class="small muted" style="margin-bottom:6px">Сложность ботов</div>
       <div class="diff" role="group" aria-label="Сложность">
         <button type="button" data-diff="easy" aria-pressed="false">Лёгкий</button>
         <button type="button" data-diff="normal" aria-pressed="true">Обычный</button>
@@ -483,6 +549,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   <div class="sheet">
     <h2 id="over-title"></h2>
     <p id="over-text"></p>
+    <div id="over-stats"></div>
     <button class="btn primary wide" id="again" type="button">Сыграть ещё раз</button>
   </div>
 </div>
@@ -516,9 +583,10 @@ var TECHS = {
   drill:   { name: 'Строевая подготовка', cost: { g: 150, w: 100, i: 60 },  t: 60, desc: 'войска набираются на 15% быстрее' },
   armor:   { name: 'Кованые доспехи',    cost: { g: 120, w: 100, i: 140 }, t: 70, desc: '+10% к обороне городов' },
   tactics: { name: 'Тактика',            cost: { g: 200, w: 120, i: 120 }, t: 75, desc: '+10% к атаке всех войск' },
+  mastery: { name: 'Воинская академия', cost: { g: 900, w: 500, i: 800 }, t: 150, req: 'drill', capLvl: 3, desc: 'войска набираются на 30% быстрее (вместе со строевой подготовкой)' },
   march:   { name: 'Походный порядок',   cost: { g: 140, w: 140, i: 40 },  t: 60, desc: 'армии ходят на 15% быстрее' }
 };
-var TKEYS = ['trade', 'tools', 'drill', 'armor', 'tactics', 'march'];
+var TKEYS = ['trade', 'tools', 'drill', 'armor', 'tactics', 'march', 'mastery'];
 var BUILD = {
   saw:    { name: 'Лесопилка', cat: 'eco', cost: { g: 30, w: 40, i: 0 },   desc: '+0,8 дерева в секунду за уровень' },
   mine:   { name: 'Шахта',     cat: 'eco', cost: { g: 50, w: 70, i: 0 },   desc: '+0,36 железа в секунду за уровень' },
@@ -549,7 +617,7 @@ var HOLDS = {
   tunnel: { name: 'Штольня',        res: 'i', rate: 1.1, mul: 0.65 }
 };
 var HKEYS = ['gold', 'lumber', 'tunnel'];
-var DIFFS = { easy: { name: 'Лёгкий', boss: 0.7, inc: 0.8, think: 3, start: 480, margin: 2.0 }, normal: { name: 'Обычный', boss: 0.9, inc: 1, think: 2, start: 300, margin: 1.3 }, hard: { name: 'Тяжёлый', boss: 1.0, inc: 1.2, think: 1.5, start: 240, margin: 1.2 } };
+var DIFFS = { pvp: { name: 'PvP', boss: 1, inc: 1, think: 2, start: 300, margin: 1.3 }, easy: { name: 'Лёгкий', boss: 0.7, inc: 0.8, think: 3, start: 480, margin: 2.0 }, normal: { name: 'Обычный', boss: 0.9, inc: 1, think: 2, start: 300, margin: 1.3 }, hard: { name: 'Тяжёлый', boss: 1.0, inc: 1.2, think: 1.5, start: 240, margin: 1.2 } };
 var HERO_XP = [0, 50, 130, 250, 420];
 var BOSS_MULT = 2.0, BOSS_SPC = 30;
 /* forge: each forge level unlocks one more upgrade step for every unit type; upgraded units hit harder but cost more to train */
@@ -590,6 +658,11 @@ function techCheck(g, side, k) {
   if (t.done[k]) return 'Уже изучено';
   if (t.job) return 'Идёт исследование';
   if (!cap || !cap.ready || cap.lvl < 2) return 'Нужна столица 2 уровня';
+  var T0 = TECHS[k];
+  if (T0.req && !t.done[T0.req]) return 'Сначала изучите «' + TECHS[T0.req].name + '»';
+  if (T0.capLvl && cap.lvl < T0.capLvl) return 'Нужна столица ' + T0.capLvl + ' уровня';
+  var cp0 = capOf(g, side);
+  if (T0.cost.g > cp0 || T0.cost.w > cp0 || T0.cost.i > cp0) return 'Нужен склад: лимит ресурсов ' + cp0 + ' ниже цены';
   if (!can(g.res[side], TECHS[k].cost)) return 'Не хватает ресурсов';
   return '';
 }
@@ -781,6 +854,10 @@ function withdrawHold(g, side, h, u, cityId) {
 }
 /* a side loses its capital: all its cities, armies and holds disappear */
 function eliminate(g, victim, killer, reason) {
+  var gone = 0;
+  g.cities.forEach(function (c) { if (c.side === victim) gone += tot(cityUnits(c)); });
+  g.armies.forEach(function (a) { if (a.side === victim && !a.dead) gone += tot(a.u); });
+  stat(g, victim, 'lost', gone); if (killer) stat(g, killer, 'killed', gone);
   g.dead[victim] = true;
   g.cities = g.cities.filter(function (c) { return c.side !== victim; });
   g.armies.forEach(function (a) { if (a.side === victim) a.dead = true; });
@@ -793,6 +870,20 @@ function checkOver(g, killer, reason, victim) {
   if (g.over) return;
   if (isDead(g, 'p')) { g.over = { winner: killer && killer !== 'p' ? killer : (liveSides(g)[0] || 'e'), reason: reason, side: 'p' }; return; }
   if (!foesOf(g, 'p').length) g.over = { winner: 'p', reason: reason, side: victim };
+}
+
+/* ---- battle statistics ---- */
+function stat(g, side, key, n) { var o = g.stats && g.stats[side]; if (!o) return; o[key] = (o[key] || 0) + (n === undefined ? 1 : n); }
+/* as/ds: attacker and defender side ('n' or null for monsters); al/dl: units each side lost */
+function fightStat(g, as, ds, al, dl) {
+  stat(g, as, 'lost', al);
+  if (ds && ds !== 'n') { stat(g, ds, 'lost', dl); stat(g, as, 'killed', dl); stat(g, ds, 'killed', al); }
+}
+function bossHit(g, cap, f) {
+  var b = tot(cityUnits(cap));
+  cap.g = scaleU(cap.g, f);
+  cap.rest.forEach(function (x) { x.u = scaleU(x.u, f); });
+  stat(g, cap.side, 'lost', b - tot(cityUnits(cap)));
 }
 
 /* ---- combat ---- */
@@ -872,7 +963,7 @@ function newGame(pr, er, diff, mode, fr) {
   if (three) g.races.f = RACES[fr || er];
   sides.forEach(function (s) {
     g.tech[s] = { done: {}, job: null }; g.up[s] = { sp: 0, cv: 0, ar: 0 }; g.fjob[s] = null; g.res[s] = { g: 200, w: 200, i: 40 }; g.hero[s] = mkHero();
-    g.aiT[s] = s === 'p' ? 1 : s === 'e' ? 2 : 2.9; g.reserve[s] = { g: 0, w: 0, i: 0 }; g.stats[s] = { loot: 0, inc: 0 };
+    g.aiT[s] = s === 'p' ? 1 : s === 'e' ? 2 : 2.9; g.reserve[s] = { g: 0, w: 0, i: 0 }; g.stats[s] = { loot: 0, inc: 0, killed: 0, lost: 0, trained: 0, atkW: 0, atkL: 0, defW: 0, defL: 0, lairs: 0, holds: 0, razed: 0, plund: 0, bosses: 0 };
   });
   if (three) g.terrain[idx(4, 4)] = 'plain';
   var a = mkCity(g, 'p', idx(0, 4), true, true), b = mkCity(g, 'e', idx(4, 0), true, true);
@@ -957,7 +1048,7 @@ function startCityUp(g, c) {
   return true;
 }
 function unitTime(g, c, u) {
-  return UNITS[u].time / (1 + 0.35 * Math.max(0, c.b[UNITS[u].bld] - 1)) * g.races[c.side].trainMul / (hasTech(g, c.side, 'drill') ? 1.15 : 1) * (u === 'cv' ? terrOf(g, c.cell).cv : 1);
+  return UNITS[u].time / (1 + 0.35 * Math.max(0, c.b[UNITS[u].bld] - 1)) * g.races[c.side].trainMul / (hasTech(g, c.side, 'drill') ? 1.15 : 1) / (hasTech(g, c.side, 'mastery') ? 1.3 : 1) * (u === 'cv' ? terrOf(g, c.cell).cv : 1);
 }
 function trainCheck(g, c, u) {
   if (!c.ready) return 'Город не готов';
@@ -1193,7 +1284,7 @@ function arrive(g, a) {
     if (r.win) {
       var lt = scaleLoot(lootOf(lair));
       RES.forEach(function (k) { a.loot[k] += lt[k]; });
-      a.u = survive(g, a, r.ratio);
+      var ab0 = tot(a.u); a.u = survive(g, a, r.ratio); stat(g, side, 'lost', ab0 - tot(a.u)); stat(g, side, 'atkW'); stat(g, side, 'lairs');
       g.lairs.splice(g.lairs.indexOf(lair), 1);
       if (a.hero) addXp(g, side, lair.boss ? 8 : 3);
       if (lair.boss) grantArt(g, side);
@@ -1201,6 +1292,7 @@ function arrive(g, a) {
       goBack(g, a, a.bx, a.by);
     } else {
       lair.P = Math.max(1, lair.P * r.ratio);
+      stat(g, side, 'lost', tot(a.u)); stat(g, side, 'atkL');
       killArmy(g, a);
       ev(g, side, who + ' погибла у логова: ' + nm);
     }
@@ -1209,12 +1301,15 @@ function arrive(g, a) {
   if (ti.kind === 'hold') {
     var h = holdAt(g, a.cell), hn = HOLDS[h.kind].name, prev = h.owner;
     if (!r.win) {
+      var gb = tot(h.gar);
       if (prev === 'n') h.P = Math.max(1, h.P * r.ratio); else h.gar = scaleU(h.gar, r.ratio);
+      fightStat(g, side, prev, tot(a.u), gb - tot(h.gar)); stat(g, side, 'atkL'); if (prev !== 'n') stat(g, prev, 'defW');
       killArmy(g, a);
       ev(g, side, who + ' погибла у владения: ' + hn);
       return;
     }
-    a.u = survive(g, a, r.ratio);
+    var ab1 = tot(a.u); a.u = survive(g, a, r.ratio);
+    fightStat(g, side, prev, ab1 - tot(a.u), tot(h.gar)); stat(g, side, 'atkW'); stat(g, side, 'holds'); if (prev !== 'n') stat(g, prev, 'defL');
     if (a.hero) addXp(g, side, 4);
     var mode = ti.modes.indexOf(a.mode) >= 0 ? a.mode : 'plunder';
     if (mode === 'capture') {
@@ -1233,25 +1328,29 @@ function arrive(g, a) {
   if (!r.win) {
     var dhh = g.hero[vs];
     if (dhh.st === 'idle' && dhh.city === tc.id) addXp(g, vs, 25);
-    var rem = scaleU(tc.g, r.ratio);
+    var cb = tot(cityUnits(tc)), rem = scaleU(tc.g, r.ratio);
     tc.g = rem;
     tc.rest.forEach(function (x) { x.u = scaleU(x.u, r.ratio); });
+    fightStat(g, side, vs, tot(a.u), cb - tot(cityUnits(tc))); stat(g, side, 'atkL'); stat(g, vs, 'defW');
     killArmy(g, a);
     ev(g, vs, (vs === 'p' ? 'Вы отбили атаку на ' : 'Противник отбил атаку на ') + tc.name);
     return;
   }
+  var cb2 = tot(cityUnits(tc)), ab2 = tot(a.u);
   a.u = survive(g, a, r.ratio);
+  fightStat(g, side, vs, ab2 - tot(a.u), cb2); stat(g, side, 'atkW'); stat(g, vs, 'defL');
   tc.g = emptyU(); tc.rest = []; tc.train = []; tc.tl = 0;
   var cmode = ti.modes.indexOf(a.mode) >= 0 ? a.mode : 'plunder';
   if (a.hero) addXp(g, side, cmode === 'raze' ? 45 : 30);
   if (cmode === 'raze') {
     if (tc.cap) {
+      stat(g, side, 'razed');
       ev(g, side, side === 'p' ? 'Вы уничтожили вражескую столицу' : vs === 'p' ? 'Противник уничтожил вашу столицу' : 'Столица ' + tc.name + ' уничтожена: сторона выбывает из игры');
       eliminate(g, vs, side, 'capital');
       if (g.over) a.dead = true; else goBack(g, a, a.bx, a.by);
       return;
     }
-    razeCity(g, tc);
+    razeCity(g, tc); stat(g, side, 'razed');
     ev(g, side, (side === 'p' ? 'Вы разрушили город ' : 'Противник разрушил город ') + tc.name);
     goBack(g, a, a.bx, a.by);
     return;
@@ -1261,7 +1360,7 @@ function arrive(g, a) {
   } else {
     var lt2 = { g: 0, w: 0, i: 0 };
     RES.forEach(function (k) { var s = Math.floor(g.res[vs][k] * 0.3); g.res[vs][k] -= s; lt2[k] = Math.round(s * lm); a.loot[k] += lt2[k]; });
-    tc.shield = SHIELD_T;
+    tc.shield = SHIELD_T; stat(g, side, 'plund');
     ev(g, side, (side === 'p' ? 'Вы разграбили город ' : 'Противник разграбил город ') + tc.name + ': ' + lootText(lt2));
   }
   goBack(g, a, a.bx, a.by);
@@ -1356,7 +1455,7 @@ function tick(g, dt, aiSides) {
     if (c.ready && c.train.length) {
       c.tl -= dt;
       while (c.train.length && c.tl <= 0) {
-        var u = c.train.shift(); c.g[u]++;
+        var u = c.train.shift(); c.g[u]++; stat(g, c.side, 'trained');
         if (c.train.length) c.tl += unitTime(g, c, c.train[0]); else c.tl = 0;
       }
     }
@@ -1415,7 +1514,9 @@ function bossPos(b) {
 }
 function bossFor(g, side) { for (var i = 0; i < g.bosses.length; i++) if (g.bosses[i].side === side && !g.bosses[i].dead) return g.bosses[i]; return null; }
 function capDefense(g, cap) { return calc(g, { side: other(cap.side), u: emptyU(), hero: false, nosiege: true }, { city: cap }).d; }
-function bossPower(g, t, side) { return (29 + 0.12 * t) * (side !== 'p' ? DIFFS[g.diffId].boss : 1); }
+/* from the 5th wave on the neutral warlords are stronger by BOSS_LATE.mul */
+var BOSS_LATE = { from: 5, mul: 1.15 };
+function bossPower(g, t, side, wave) { return (29 + 0.12 * t) * (side !== 'p' ? DIFFS[g.diffId].boss : 1) * ((wave || g.bossWave) >= BOSS_LATE.from ? BOSS_LATE.mul : 1); }
 function spawnBosses(g) {
   g.bossWave++;
   g.sides.forEach(function (side, k) {
@@ -1427,7 +1528,7 @@ function spawnBosses(g) {
       if (cx(i) === 0 || cx(i) === N - 1 || cy(i) === 0 || cy(i) === N - 1) cells.push(i);
     }
     if (!cells.length) return;
-    var cell = cells[Math.floor(Math.random() * cells.length)], P = Math.round(bossPower(g, g.t, side) * 10) / 10, d = dist(cell, cap.cell);
+    var cell = cells[Math.floor(Math.random() * cells.length)], P = Math.round(bossPower(g, g.t, side, g.bossWave) * 10) / 10, d = dist(cell, cap.cell);
     var nm = BOSS_NAMES[(g.bossWave * 2 + k) % BOSS_NAMES.length];
     g.bosses.push({ id: g.nid++, side: side, name: nm, ax: cx(cell), ay: cy(cell), bx: cx(cap.cell), by: cy(cap.cell), total: d * BOSS_SPC, left: d * BOSS_SPC, P: P, P0: P });
     ev(g, side, (side === 'p' ? 'Нейтральный полководец ' : 'К противнику идёт нейтральный полководец ') + nm + (side === 'p' ? ' идёт на вашу столицу! Сила ' + Math.round(P) : ' (сила ' + Math.round(P) + ')'));
@@ -1445,8 +1546,7 @@ function updateBosses(g, dt) {
     if (!cap) return;
     var D = capDefense(g, cap);
     if (b.P > D && b.side !== 'p') {
-      cap.g = scaleU(cap.g, 0.1);
-      cap.rest.forEach(function (x) { x.u = scaleU(x.u, 0.1); });
+      bossHit(g, cap, 0.1); stat(g, b.side, 'defW'); stat(g, b.side, 'bosses');
       ev(g, b.side, 'Противник едва отбил полководца ' + b.name + ': в столице осталась лишь десятая часть войск');
       return;
     }
@@ -1456,8 +1556,7 @@ function updateBosses(g, dt) {
       return;
     }
     var ratio = Math.sqrt(Math.max(0, 1 - (b.P / D) * (b.P / D)));
-    cap.g = scaleU(cap.g, ratio);
-    cap.rest.forEach(function (x) { x.u = scaleU(x.u, ratio); });
+    bossHit(g, cap, ratio); stat(g, b.side, 'defW'); stat(g, b.side, 'bosses');
     var t = 18 * b.P0, loot = { g: Math.round(t * 0.45), w: Math.round(t * 0.3), i: Math.round(t * 0.25 / 1.5) };
     addRes(g, b.side, loot);
     var hh = g.hero[b.side];
@@ -1722,7 +1821,7 @@ var ICONS = {
   tunnel: '<path d="M4 20c0-8 4-12 8-12s8 4 8 12M9 20v-5a3 3 0 0 1 6 0v5M12 4V2"/>'
 };
 var G = null;
-var NEWS_VER = '3.9';
+var NEWS_VER = '4.3';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2022,6 +2121,79 @@ function updDyn() {
 }
 
 /* ----- board ----- */
+/* ----- desktop miniatures: little towns, ruins and mines drawn on the cells (shown only on wide screens) ----- */
+var MINI_CACHE = {};
+function townSvg(c, l, hd) {
+  var key = c ? 'c' + G.races[c.side].id + (c.ready ? c.lvl : 0) + (c.cap ? 'k' : '') : l ? 'l' + l.type : hd ? 'h' + hd.kind + (hd.owner === 'n' ? 'n' : 'o') : '';
+  if (!key) return '';
+  if (MINI_CACHE[key] !== undefined) return MINI_CACHE[key];
+  function R(x, y, w, h, f, ex) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"' + (ex || '') + '/>'; }
+  function Pa(d, f, cl, ex) { return '<path d="' + d + '"' + (f ? ' fill="' + f + '"' : '') + (cl ? ' class="' + cl + '"' : '') + (ex || '') + '/>'; }
+  function C(x, y, r, f) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '"/>'; }
+  function flag(x, y) { return '<path d="M' + x + ' ' + y + 'v-15" stroke="#4a3a28" stroke-width="1.4"/>' + Pa('M' + x + ' ' + (y - 15) + 'l9 3.5l-9 3.5z', '', 'sc'); }
+  var s = '<ellipse cx="50" cy="57" rx="42" ry="5" fill="rgba(0,0,0,.28)"/>', i, lv = c && c.ready ? c.lvl : 0;
+  if (c && !c.ready) {
+    s += R(22, 44, 56, 10, '#8a7352') + R(26, 30, 3, 16, '#6b4a2a') + R(71, 30, 3, 16, '#6b4a2a') + R(26, 30, 48, 3, '#6b4a2a') +
+      Pa('M34 44l16-18l16 18z', '#d8c9a0') + Pa('M34 44l16-18l8 18z', 'rgba(0,0,0,.14)') + flag(50, 26);
+  } else if (c) {
+    var rid = G.races[c.side].id;
+    if (rid === 'orc') {
+      var tx = [[24, 44], [76, 44], [38, 38], [62, 38]];
+      for (i = 0; i < Math.min(4, lv + 1); i++) {
+        var x = tx[i][0], y = tx[i][1];
+        s += Pa('M' + (x - 13) + ' ' + y + 'L' + x + ' ' + (y - 22) + 'L' + (x + 13) + ' ' + y + 'Z', '#a07f55') + Pa('M' + x + ' ' + (y - 22) + 'L' + (x + 13) + ' ' + y + 'L' + x + ' ' + y + 'Z', 'rgba(0,0,0,.18)') +
+          Pa('M' + (x - 4) + ' ' + y + 'L' + x + ' ' + (y - 10) + 'L' + (x + 4) + ' ' + y + 'Z', '#2a1d12') + Pa('M' + (x - 13) + ' ' + y + 'L' + x + ' ' + (y - 22) + 'L' + (x - 9) + ' ' + (y - 8) + 'Z', '', 'sc', ' opacity=".85"');
+      }
+      var hh = 24 + lv * 4;
+      s += R(41, 46 - hh + 8, 18, hh, '#7a5a34') + R(50, 46 - hh + 8, 9, hh, 'rgba(0,0,0,.2)') + Pa('M38 ' + (54 - hh) + 'L50 ' + (40 - hh) + 'L62 ' + (54 - hh) + 'Z', '', 'sc') +
+        Pa('M40 ' + (54 - hh) + 'q-8 -2 -9 -9q5 3 10 3z M60 ' + (54 - hh) + 'q8 -2 9 -9q-5 3 -10 3z', '#efe6d0') + flag(50, 38 - hh);
+      for (i = 0; i < 9; i++) { var px = 11 + i * 9.8; s += Pa('M' + (px - 3.5) + ' 56L' + px + ' ' + (41 - (i % 2) * 3) + 'L' + (px + 3.5) + ' 56Z', '#6b4a2a', '', ' stroke="#3b2814" stroke-width=".8"'); }
+    } else if (rid === 'elf') {
+      var tr = [[26, 40, 12], [74, 40, 12], [50, 36, 17]];
+      for (i = lv > 1 ? 2 : 1; i >= 0; i--) {
+        if (i === 1 && lv < 2) continue;
+        var t = tr[i], tx2 = t[0], ty = t[1], r = t[2] + (lv > 2 ? 2 : 0);
+        s += R(tx2 - 3.5, ty, 7, 18, '#7a5a34') + R(tx2, ty, 3.5, 18, 'rgba(0,0,0,.2)') + C(tx2, ty - 2, r, '#2f7a3a') + C(tx2 - r * .35, ty - 4 - r * .25, r * .62, '#3f9a4c') + C(tx2 + r * .4, ty + 1, r * .5, '#256330') +
+          R(tx2 - 2, ty + 5, 4, 5, '#ffe9a3') + Pa('M' + (tx2 - 4) + ' ' + (ty - r * .8) + 'q4 -7 8 0q-4 3 -8 0z', '', 'sc');
+      }
+      s += R(34, 50, 32, 4, '#8a7352') + R(46, 44, 8, 10, '#5b3d1c') + Pa('M44 44q6 -9 12 0z', '#cfe7b5');
+      if (c.cap) s += flag(50, 22 - (lv > 2 ? 3 : 0));
+    } else {
+      var hs = [[13, 34], [74, 34], [28, 29], [59, 29]];
+      for (i = 0; i < Math.min(4, lv + 1); i++) { var hx = hs[i][0], hy = hs[i][1]; s += R(hx, hy, 14, 13, '#e3d8c0') + R(hx + 7, hy, 7, 13, 'rgba(0,0,0,.13)') + Pa('M' + (hx - 2) + ' ' + hy + 'L' + (hx + 7) + ' ' + (hy - 9) + 'L' + (hx + 16) + ' ' + hy + 'Z', '', 'sc') + R(hx + 5, hy + 6, 4, 7, '#5b3d1c'); }
+      var kt = 38 - lv * 7;
+      s += R(40, kt, 20, 50 - kt, '#d3cab6') + R(50, kt, 10, 50 - kt, 'rgba(0,0,0,.14)') + R(38, kt - 2, 24, 4, '#bdb39d') + Pa('M38 ' + (kt - 2) + 'L50 ' + (kt - 14) + 'L62 ' + (kt - 2) + 'Z', '', 'sc') + Pa('M38 ' + (kt - 2) + 'L50 ' + (kt - 14) + 'L50 ' + (kt - 2) + 'Z', 'rgba(255,255,255,.18)') +
+        R(47, kt + 6, 6, 9, '#3b3226') + flag(50, kt - 14);
+      s += R(8, 42, 84, 13, '#bab3a3') + R(50, 42, 42, 13, 'rgba(0,0,0,.12)');
+      for (i = 0; i < 9; i++) s += R(8 + i * 10, 39, 6, 4, '#bab3a3');
+      s += Pa('M44 55v-8a6 6 0 0 1 12 0v8z', '#4a3420') + R(8, 42, 84, 1.5, 'rgba(255,255,255,.35)');
+      if (lv > 2) s += R(6, 32, 9, 22, '#c4bcab') + Pa('M5 32L10.5 24L16 32z', '', 'sc') + R(85, 32, 9, 22, '#c4bcab') + Pa('M84 32L89.5 24L95 32z', '', 'sc');
+    }
+  } else if (l && l.type === 'ruins') {
+    s += R(14, 40, 14, 14, '#a8a396') + R(14, 40, 7, 14, 'rgba(0,0,0,.14)') + R(34, 26, 10, 28, '#b3ae9f') + R(39, 26, 5, 28, 'rgba(0,0,0,.14)') + Pa('M32 26h14l-2 -4h-4l-2 3h-4z', '#b3ae9f') +
+      Pa('M56 54v-20a10 10 0 0 1 20 0v20z', '#a29d8f') + Pa('M61 54v-17a5 5 0 0 1 10 0v17z', '#2b2a30') + R(80, 44, 10, 10, '#aaa596') + Pa('M10 54q10 -6 20 0z M72 54q8 -5 18 0z', '#7e7a6f') + Pa('M14 40q4 -4 8 0z M34 26q4 -3 6 0z', '#5f9a4c') +
+      C(48, 20, 5, 'rgba(170,215,255,.45)') + C(46, 19, 1.2, '#1b2a3a') + C(50, 19, 1.2, '#1b2a3a');
+  } else if (l && l.type === 'den') {
+    s += Pa('M6 56Q10 20 50 18Q90 20 94 56z', '#5a5548') + Pa('M50 18Q90 20 94 56H50z', 'rgba(0,0,0,.2)') + Pa('M32 56v-12a18 14 0 0 1 36 0v12z', '#14110d') +
+      C(44, 48, 1.8, '#ffd24a') + C(56, 48, 1.8, '#ffd24a') + Pa('M12 52l10 -2 4 5z M76 54l10 -3 4 3z', '#e9e4d3') + Pa('M20 30q6 -8 12 -2q-6 0 -12 2z', '#7d9b52') + Pa('M70 26q6 -8 12 -2q-6 0 -12 2z', '#6b8b44');
+  } else if (l) {
+    s += Pa('M4 56L22 28L32 38L50 8L66 34L76 26L96 56z', '#6e7a8c') + Pa('M50 8L66 34L76 26L96 56H50z', 'rgba(0,0,0,.22)') + Pa('M50 8l-7 11l5 -2l4 4l4 -3z', '#e8eef5') +
+      Pa('M36 56v-9a14 12 0 0 1 28 0v9z', '#100c0c') + C(45, 47, 2, '#ff5b4a') + C(55, 47, 2, '#ff5b4a') + Pa('M42 56l3 -5l3 5z M52 56l3 -5l3 5z', '#d8d2c4');
+  } else if (hd && hd.kind === 'gold') {
+    s += Pa('M6 56Q14 18 52 16Q90 18 94 56z', '#8d6e40') + Pa('M52 16Q90 18 94 56H52z', 'rgba(0,0,0,.2)') + Pa('M34 56v-14a16 14 0 0 1 32 0v14z', '#150f08') + R(31, 38, 4, 18, '#7a5428') + R(65, 38, 4, 18, '#7a5428') + R(29, 34, 42, 5, '#8a6230') +
+      R(64, 48, 26, 8, '#6b6f78') + C(70, 57, 3, '#2d2d33') + C(84, 57, 3, '#2d2d33') + Pa('M66 48l5 -6l5 4l5 -5l5 7z', '#f6c93c') + C(20, 52, 2.5, '#f6c93c') + C(26, 54, 2, '#e3b023');
+  } else if (hd && hd.kind === 'lumber') {
+    s += Pa('M70 54v-16', '', '', ' stroke="#5b3d1c" stroke-width="4"') + Pa('M70 8L86 38H54z', '#2f7a3a') + Pa('M70 8L86 38H70z', 'rgba(0,0,0,.2)') + Pa('M70 22L90 48H50z', '#3f9a4c') + Pa('M70 22L90 48H70z', 'rgba(0,0,0,.18)');
+    for (i = 0; i < 3; i++) s += R(10, 50 - i * 8, 38, 8, '#a9783c') + R(10, 50 - i * 8, 38, 2, 'rgba(255,255,255,.2)') + C(10, 54 - i * 8, 4, '#d6a766') + C(10, 54 - i * 8, 1.6, '#a9783c');
+    s += R(52, 46, 10, 9, '#8a5b2a') + C(57, 46, 5, '#d6a766') + C(57, 46, 2, '#a9783c') + Pa('M58 43L68 34l3 3L61 46z', '#9aa3ad');
+  } else if (hd) {
+    s += Pa('M4 56L18 30L36 34L50 16L66 30L86 26L96 56z', '#7b8696') + Pa('M50 16L66 30L86 26L96 56H50z', 'rgba(0,0,0,.2)') + Pa('M30 56v-14a20 15 0 0 1 40 0v14z', '#10131a') +
+      Pa('M36 56l5 -12M64 56l-5 -12', '', '', ' stroke="#8a93a0" stroke-width="2"') + R(32, 49, 36, 2.5, '#6f7b8a') + R(54, 40, 24, 9, '#58606b') + C(60, 52, 3, '#222') + C(72, 52, 3, '#222') + Pa('M56 40l6 -8l6 5l6 -6l4 9z', '#7fa6d4') + Pa('M58 40l4 -5l4 3z', '#cfe4ff') + Pa('M12 52l6 -6l6 6z', '#9aa6b6');
+  }
+  if (hd && hd.owner !== 'n') s += flag(88, 38);
+  MINI_CACHE[key] = '<svg class="tmini" viewBox="0 0 100 64" aria-hidden="true">' + s + '</svg>';
+  return MINI_CACHE[key];
+}
 function cellHtml(i) {
   var c = cityAt(G, i), l = lairAt(G, i), hd = holdAt(G, i), cls = 'cell', icon = '', cnt = '', nm = '', lbl, bdg = '', ov = '';
   if (c) {
@@ -2045,7 +2217,7 @@ function cellHtml(i) {
   } else { cls += ' empty'; lbl = 'Пустая клетка'; }
   if (ui.sel === i) cls += ' sel';
   return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + cellName(i) + ': ' + esc(lbl) + ', ' + TERR[G.terrain[i]].name.toLowerCase() + '">' +
-    '<svg class="tr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + terrSvg(G.terrain[i], i) + (ov ? '<rect width="100" height="100" fill="' + ov + '"/>' : '') + '</svg><span class="co">' + cellName(i) + '</span>' +
+    '<svg class="tr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + terrSvg(G.terrain[i], i) + (ov ? '<rect width="100" height="100" fill="' + ov + '"/>' : '') + '</svg>' + townSvg(c, l, hd) + '<span class="co">' + cellName(i) + '</span>' +
     '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' +
     '<span class="cnt">' + cnt + '</span><span class="nm">' + esc(nm) + '</span>' + bdg + '</button>';
 }
@@ -2438,7 +2610,7 @@ function renderMarches() {
   });
   if (!G.bosses.length && G.nextBoss - G.t < 150 && G.nextBoss - G.t > 0) {
     n++;
-    h += '<div class="march boss"><span>' + BOSSIC + ' Через ' + mmss(G.nextBoss - G.t) + ' придут нейтральные полководцы, сила около ' + Math.round(bossPower(G, G.nextBoss, 'p')) + '</span></div>';
+    h += '<div class="march boss"><span>' + BOSSIC + ' Через ' + mmss(G.nextBoss - G.t) + ' придут нейтральные полководцы, сила около ' + Math.round(bossPower(G, G.nextBoss, 'p', G.bossWave + 1)) + '</span></div>';
   }
   m.hidden = n === 0;
   m.innerHTML = h;
@@ -2533,7 +2705,7 @@ function snd(kind) {
   } catch (e) {}
 }
 function saveGame() {
-  if (!G || G.over || !ui.running) return;
+  if (!G || G.over || !ui.running || net.role) return;
   try {
     var o = {}, k;
     for (k in G) o[k] = G[k];
@@ -2565,7 +2737,8 @@ function renderTools() {
   $('hnt').textContent = 'Подсказки'; $('hnt').className = 'linkbtn' + (ui.hints ? '' : ' off');
   document.querySelectorAll('[data-diff]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-diff') === ui.diff)); });
     var pd = $('play-desc');
-  if (pd) pd.textContent = 'Режим: ' + { duel: '1 × 1', ally: '1 × 2, боты в союзе', ffa: '1 × 1 × 1, каждый за себя' }[ui.play];
+  if (pd) pd.textContent = 'Режим: ' + { duel: '1 × 1', ally: '1 × 2, боты в союзе', ffa: '1 × 1 × 1, каждый за себя', pvp: 'PvP: 1 × 1 против друга по ссылке' }[ui.play];
+  var db = $('diff-box'); if (db) db.hidden = ui.play === 'pvp';
   $('cont').hidden = !loadSave();
   try { window.scrollTo(0, 0); } catch (e) {}
 }
@@ -2616,15 +2789,255 @@ function renderAch() {
 }
 
 /* ----- actions ----- */
-function startGame(race) {
-  var foes = Object.keys(RACES).filter(function (x) { return x !== race; }).sort(function () { return Math.random() - 0.5; });
-  G = newGame(race, foes[0], ui.diff, ui.play, foes[1]); ui.flags = {}; ui.sent = 0; ui.seen = {};
+/* ===== PvP over WebRTC (PeerJS): the host runs the match, the guest sees a mirrored copy and sends commands ===== */
+var net = { role: null, peer: null, conn: null, lastSnap: 0, evq: [], needTerrain: true, away: false, lastIn: 0, lastPing: 0, inTick: false, inGame: false, lost: false, closing: false, hostId: '', race: '', hostRace: '' };
+var PEER_SRC = ['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+var NETFN = {
+  startBuild: ['g', 'c', 'v', 'v'], demolish: ['g', 'c', 'v'], startCityUp: ['g', 'c'], enqueue: ['g', 'c', 'v', 'v'],
+  startTech: ['g', 's', 'v'], startForgeUp: ['g', 's', 'v'], startHoldBuild: ['g', 's', 'h', 'v'], withdrawHold: ['g', 's', 'h', 'v', 'cid'],
+  foundCity: ['g', 's', 'v'], exchange: ['g', 's', 'v', 'v', 'v'], hireHero: ['g', 's', 'c'], reviveHero: ['g', 's'],
+  sendArmy: ['g', 's', 'cid', 'v', 'v', 'v', 'v'], recall: ['g', 'a']
+};
+var NETORIG = {};
+function netLoad(ok, fail) {
+  if (window.Peer) { ok(); return; }
+  var i = 0;
+  (function next() {
+    if (i >= PEER_SRC.length) { fail('Не удалось загрузить сетевую библиотеку. Проверьте интернет и попробуйте ещё раз.'); return; }
+    var s = document.createElement('script');
+    s.src = PEER_SRC[i++];
+    s.onload = function () { if (window.Peer) ok(); else next(); };
+    s.onerror = function () { s.remove(); next(); };
+    document.head.appendChild(s);
+  })();
+}
+function netSend(m) { try { if (net.conn && net.conn.open) net.conn.send(m); } catch (e) {} }
+function swapSide(v) {
+  if (v === 'p') return 'e';
+  if (v === 'e') return 'p';
+  if (Array.isArray(v)) return v.map(swapSide);
+  if (v && typeof v === 'object') { var o = {}, k; for (k in v) o[k === 'p' ? 'e' : k === 'e' ? 'p' : k] = swapSide(v[k]); return o; }
+  return v;
+}
+/* the same event from the other player's point of view (best effort: unknown texts stay as they are) */
+function flipText(t) {
+  var m;
+  if ((m = /^Противник основывает(.*)$/.exec(t))) return 'Вы основываете' + m[1];
+  if ((m = /^Вы основываете(.*)$/.exec(t))) return 'Противник основывает' + m[1];
+  if ((m = /^Противник (\S+)л(?=[\s:,.]|$)(.*)$/.exec(t))) return 'Вы ' + m[1] + 'ли' + m[2];
+  if ((m = /^Вы (\S+)ли(?=[\s:,.]|$)(.*)$/.exec(t))) return 'Противник ' + m[1] + 'л' + m[2];
+  if ((m = /^Ваша армия (.*)$/.exec(t))) return 'Армия противника ' + m[1];
+  if ((m = /^Армия противника (.*)$/.exec(t))) return 'Ваша армия ' + m[1];
+  if ((m = /^Ваш герой (.*)$/.exec(t))) return 'Герой противника ' + m[1];
+  if ((m = /^Герой противника (.*)$/.exec(t))) return 'Ваш герой ' + m[1];
+  if ((m = /^Герой (\S+) готов/.exec(t))) return t;
+  return t;
+}
+function netSnap() {
+  var o = {}, k;
+  for (k in G) if (k !== 'ev' && (k !== 'terrain' || net.needTerrain)) o[k] = G[k];
+  o.races = { p: G.races.p.id, e: G.races.e.id };
+  var s = swapSide(JSON.parse(JSON.stringify(o)));
+  s.sides = ['p', 'e'];
+  s.evs = net.evq.map(function (e) { return { s: swapSide(e.s), t: flipText(e.t), fx: e.fx }; });
+  net.evq = []; net.needTerrain = false;
+  return s;
+}
+function netApply(s) {
+  var prev = G && G.pvp ? G : null;
+  s.races = { p: RACES[s.races.p], e: RACES[s.races.e] };
+  if (!s.terrain) s.terrain = prev ? prev.terrain : genTerrain();
+  s.ev = (prev ? prev.ev : []).concat(s.evs || []); delete s.evs;
+  s.pvp = true;
+  G = s;
+  ui.dirty = true;
+}
+function netCall(name, orig, args) {
+  var r = orig.apply(null, args);
+  if (net.role === 'guest' && !net.inTick && r && net.conn && net.conn.open) {
+    var spec = NETFN[name], a = [], i, v, t;
+    for (i = 1; i < spec.length; i++) {
+      v = args[i]; t = spec[i];
+      a.push(t === 'c' || t === 'h' || t === 'a' ? (v ? v.id : null) : t === 's' ? 'p' : v);
+    }
+    netSend({ t: 'cmd', f: name, a: a });
+  }
+  return r;
+}
+(function () {
+  Object.keys(NETFN).forEach(function (name) {
+    var orig = eval(name);
+    NETORIG[name] = orig;
+    eval(name + ' = function () { return netCall(' + JSON.stringify(name) + ', NETORIG[' + JSON.stringify(name) + '], arguments); };');
+  });
+})();
+function netNum(x) { x = Math.floor(+x); return x > 0 && x < 100000 ? x : 0; }
+function netCmd(m) {
+  var spec = NETFN[m.f];
+  if (!spec || !G || !G.pvp || G.over || !Array.isArray(m.a) || m.a.length !== spec.length - 1) return;
+  var args = [G], i, v, o, id;
+  for (i = 1; i < spec.length; i++) {
+    v = m.a[i - 1]; id = v;
+    switch (spec[i]) {
+      case 's': v = 'e'; break;
+      case 'c': v = cityById(G, id); if (!v || v.side !== 'e') return; break;
+      case 'cid': o = cityById(G, id); if (!o || o.side !== 'e') return; break;
+      case 'h': v = G.holds.filter(function (h) { return h.id === id; })[0]; if (!v || v.owner !== 'e') return; break;
+      case 'a': v = G.armies.filter(function (a) { return a.id === id; })[0]; if (!v || v.side !== 'e') return; break;
+      default:
+        if (v && typeof v === 'object') v = { sp: netNum(v.sp), cv: netNum(v.cv), ar: netNum(v.ar) };
+        else if (v !== null && typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean') return;
+    }
+    args.push(v);
+  }
+  try { NETORIG[m.f].apply(null, args); } catch (e) {}
+  net.lastSnap = 0; ui.dirty = true;
+}
+function netAway(v) {
+  if (net.away === v) return;
+  net.away = v;
+  if (G && G.pvp && !G.over) {
+    var t = v ? 'Друг отключился. Пока его нет, его город ведёт бот.' : 'Друг вернулся в игру.';
+    pushLog(v ? 'e' : 'n', t, true); toast(t, v ? 'bad' : 'good'); ui.dirty = true;
+  }
+}
+function netBar(text, retry) {
+  $('netmsg').hidden = !text; $('netmsg-t').textContent = text || ''; $('netmsg-b').hidden = !retry;
+}
+function netClose() {
+  net.closing = true;
+  try { if (net.conn) net.conn.close(); } catch (e) {}
+  try { if (net.peer) net.peer.destroy(); } catch (e) {}
+  net.role = null; net.peer = null; net.conn = null; net.inGame = false; net.lost = false; net.away = false; net.evq = []; net.needTerrain = true;
+  document.body.classList.remove('pvp');
+  $('lobby').hidden = true; $('join').hidden = true; netBar('');
+  net.closing = false;
+}
+function enterGame(msg) {
+  ui.flags = {}; ui.sent = 0; ui.seen = {};
+  G.armies.forEach(function (a) { ui.seen[a.id] = 1; }); G.bosses.forEach(function (b) { ui.seen['b' + b.id] = 1; });
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
-  pushLog('n', G.mode === 'duel' ? 'Начните с лесопилки, рынка и казарм. Чтобы победить, разрушьте все города врага, а затем его столицу.'
-    : G.mode === 'ally' ? 'Красные и бирюзовые в союзе и воюют только с вами. Чтобы победить, уничтожьте столицы обоих.'
-    : 'Красные и бирюзовые воюют со всеми, в том числе друг с другом. Победите, когда останетесь одни.', true);
-  $('start').hidden = true; $('modes').hidden = true; $('over').hidden = true; $('market').hidden = true;
+  if (G.pvp) { ui.speed = 2; document.body.classList.add('pvp'); } else document.body.classList.remove('pvp');
+  pushLog('n', msg, true);
+  $('start').hidden = true; $('modes').hidden = true; $('over').hidden = true; $('market').hidden = true; $('lobby').hidden = true; $('join').hidden = true;
   render();
+}
+/* host */
+function netHost(race) {
+  netClose();
+  net.role = 'host'; net.hostRace = race;
+  $('start').hidden = true; $('lobby').hidden = false; $('lobby-link').value = ''; $('lobby-st').textContent = 'Готовим ссылку…';
+  netLoad(function () {
+    var id = 'mz' + Math.random().toString(36).slice(2, 10), p;
+    try { p = new Peer(id, { debug: 0 }); } catch (e) { $('lobby-st').textContent = 'Не удалось запустить соединение.'; return; }
+    net.peer = p;
+    p.on('open', function (pid) {
+      $('lobby-link').value = location.origin + location.pathname + '#pvp=' + pid;
+      $('lobby-st').textContent = 'Ссылка готова. Ждём друга…';
+    });
+    p.on('connection', netHostConn);
+    p.on('disconnected', function () { if (!net.closing) try { p.reconnect(); } catch (e) {} });
+    p.on('error', function (e) {
+      if (net.closing) return;
+      if (e && e.type === 'unavailable-id') { netHost(race); return; }
+      if (!G || !G.pvp) $('lobby-st').textContent = 'Ошибка соединения (' + ((e && e.type) || 'сеть') + '). Нажмите «Отмена» и попробуйте ещё раз.';
+    });
+  }, function (msg) { $('lobby-st').textContent = msg; });
+}
+function netHostConn(c) {
+  c.on('open', function () {
+    if (net.conn && net.conn !== c && net.conn.open && Date.now() - net.lastIn < 6000) {
+      try { c.send({ t: 'busy' }); } catch (e) {}
+      setTimeout(function () { try { c.close(); } catch (e) {} }, 500);
+      return;
+    }
+    var old = net.conn; net.conn = c; net.lastIn = Date.now();
+    if (old && old !== c) try { old.close(); } catch (e) {}
+  });
+  c.on('data', function (m) { if (net.conn !== c || !m) return; net.lastIn = Date.now(); netHostMsg(m); });
+  c.on('close', function () { if (net.conn === c && !net.closing) netAway(true); });
+  c.on('error', function () { if (net.conn === c && !net.closing) netAway(true); });
+}
+function netHostMsg(m) {
+  if (m.t === 'hello') {
+    if (!RACES[m.race]) return;
+    if (!G || !G.pvp) {
+      G = newGame(net.hostRace, m.race, 'pvp', 'duel'); G.pvp = true; net.away = false; net.needTerrain = true; net.evq = []; net.lastSnap = 0;
+      enterGame('Партия с другом началась. Чтобы победить, разрушьте все города друга, а затем его столицу.');
+    } else { net.needTerrain = true; net.lastSnap = 0; netAway(false); }
+  } else if (m.t === 'cmd') netCmd(m);
+}
+/* guest */
+function netJoin(hostId, race) {
+  netClose();
+  net.role = 'guest'; net.hostId = hostId; net.race = race;
+  $('join').hidden = false; $('join-st').textContent = 'Подключаемся к другу…';
+  netLoad(function () {
+    var p;
+    try { p = new Peer({ debug: 0 }); } catch (e) { $('join-st').textContent = 'Не удалось запустить соединение.'; return; }
+    net.peer = p;
+    p.on('open', function () {
+      var c = p.connect(hostId, { reliable: true, serialization: 'json' });
+      net.conn = c;
+      c.on('open', function () { net.lastIn = Date.now(); c.send({ t: 'hello', race: race }); });
+      c.on('data', netGuestMsg);
+      c.on('close', function () { if (net.conn === c) { if (!net.inGame && !net.closing) $('join-st').textContent = 'Соединение закрыто.'; netLost(); } });
+      c.on('error', function () { if (net.conn === c) netLost(); });
+    });
+    p.on('error', function (e) {
+      if (net.closing) return;
+      var t = e && e.type === 'peer-unavailable' ? 'Игра не найдена: друг закрыл вкладку или ещё не в сети. Попросите его открыть игру и прислать ссылку снова.' : 'Ошибка соединения (' + ((e && e.type) || 'сеть') + ').';
+      if (net.inGame) netLost(); else $('join-st').textContent = t;
+    });
+  }, function (msg) { $('join-st').textContent = msg; });
+}
+function netJoin2(hostId, race) {
+  var keepG = G;
+  net.role = 'guest'; net.hostId = hostId; net.race = race;
+  netLoad(function () {
+    var p = new Peer({ debug: 0 });
+    net.peer = p;
+    p.on('open', function () {
+      var c = p.connect(hostId, { reliable: true, serialization: 'json' });
+      net.conn = c;
+      c.on('open', function () { net.lastIn = Date.now(); c.send({ t: 'hello', race: race }); });
+      c.on('data', netGuestMsg);
+      c.on('close', function () { if (net.conn === c) { net.lost = false; netLost(); } });
+      c.on('error', function () { if (net.conn === c) { net.lost = false; netLost(); } });
+    });
+    p.on('error', function () { net.lost = false; netLost(); });
+  }, function () { net.lost = false; netLost(); });
+}
+function netGuestMsg(m) {
+  if (!m) return;
+  net.lastIn = Date.now();
+  if (m.t === 'busy') { net.closing = true; $('join-st').textContent = 'В этой партии уже играют двое.'; try { net.peer.destroy(); } catch (e) {} net.closing = false; return; }
+  if (m.t !== 'snap' || !m.d) return;
+  netApply(m.d);
+  if (!net.inGame) { net.inGame = true; net.lost = false; netBar(''); enterGame('Вы в партии с другом. Чтобы победить, разрушьте все города друга, а затем его столицу.'); }
+  else if (net.lost) { net.lost = false; netBar(''); ui.last = Date.now(); }
+}
+function netLost() {
+  if (net.closing || net.lost || !net.inGame || (G && G.over)) return;
+  net.lost = true; netBar('Связь с другом потеряна.', true);
+}
+function netWatch(now) {
+  if (net.role === 'host' && net.conn && G && G.pvp) {
+    if (!net.away && now - net.lastIn > 12000) netAway(true);
+    if (net.conn.open && !net.away && now - net.lastSnap > 250) { net.lastSnap = now; netSend({ t: 'snap', d: netSnap() }); }
+  } else if (net.role === 'guest' && net.inGame) {
+    if (now - net.lastPing > 2000) { net.lastPing = now; netSend({ t: 'ping' }); }
+    if (!net.lost && now - net.lastIn > 8000) netLost();
+  }
+}
+
+function startGame(race) {
+  netClose();
+  var foes = Object.keys(RACES).filter(function (x) { return x !== race; }).sort(function () { return Math.random() - 0.5; });
+  G = newGame(race, foes[0], ui.diff, ui.play, foes[1]);
+  enterGame(G.mode === 'duel' ? 'Начните с лесопилки, рынка и казарм. Чтобы победить, разрушьте все города врага, а затем его столицу.'
+    : G.mode === 'ally' ? 'Красные и бирюзовые в союзе и воюют только с вами. Чтобы победить, уничтожьте столицы обоих.'
+    : 'Красные и бирюзовые воюют со всеми, в том числе друг с другом. Победите, когда останетесь одни.');
 }
 function onCell(i) {
   if (!G) return;
@@ -2702,10 +3115,18 @@ function onPanel(e) {
 }
 function frame() {
   if (!G) return;
-  var now = Date.now(), dt = Math.min(0.5, (now - ui.last) / 1000);
+  var now = Date.now(), dt = Math.min(G.pvp ? 2 : 0.5, (now - ui.last) / 1000);
   ui.last = now;
-  if (ui.running && !G.over && ui.speed > 0 && $('market').hidden) tick(G, dt * ui.speed, G.sides.filter(function (s) { return s !== 'p'; }));
+  if (net.role === 'guest') {
+    if (net.inGame && !net.lost && ui.running && !G.over) {
+      var gev = G.ev, gov = G.over; G.ev = []; net.inTick = true;
+      try { tick(G, dt * ui.speed, []); } catch (e) {}
+      net.inTick = false; G.ev = gev; G.over = gov;
+    }
+  } else if (ui.running && !G.over && ui.speed > 0 && ($('market').hidden || G.pvp)) tick(G, dt * ui.speed, G.pvp ? (net.away ? ['e'] : []) : G.sides.filter(function (s) { return s !== 'p'; }));
+  if (net.role) netWatch(now);
   if (G.ev.length) {
+    if (net.role === 'host') { net.evq = net.evq.concat(G.ev).slice(-40); }
     G.ev.forEach(function (e) {
       pushLog(e.s, e.t); if (e.s === 'p') snd('tick');
       if (e.fx && (e.s === 'p' || e.s === 'n')) toast(e.t, e.fx);
@@ -2738,6 +3159,36 @@ function frame() {
   if ((ui.dirty || now - ui.lastFull > 1200) && !ui.pressing && ui.running) render();
   if (G.over && !ui.shownOver) { ui.shownOver = true; showOver(); render(); }
 }
+function sideTitle(s) {
+  if (s === 'p') return 'Вы';
+  return G.mode === 'duel' ? 'Противник' : SNAME[s];
+}
+function statsTable() {
+  var sides = G.sides, o = G.over, S = function (s, k) { return Math.round((G.stats[s] && G.stats[s][k]) || 0); };
+  var rows = [
+    ['Убито воинов врага', function (s) { return S(s, 'killed'); }],
+    ['Потеряно воинов', function (s) { return S(s, 'lost'); }],
+    ['Обучено воинов', function (s) { return S(s, 'trained'); }],
+    ['Атаки: выиграно / проиграно', function (s) { return S(s, 'atkW') + ' / ' + S(s, 'atkL'); }],
+    ['Оборона: отбито / провалено', function (s) { return S(s, 'defW') + ' / ' + S(s, 'defL'); }],
+    ['Логов разгромлено', function (s) { return S(s, 'lairs'); }],
+    ['Владений взято', function (s) { return S(s, 'holds'); }],
+    ['Городов разрушено', function (s) { return S(s, 'razed'); }],
+    ['Городов ограблено', function (s) { return S(s, 'plund'); }],
+    ['Полководцев отбито', function (s) { return S(s, 'bosses'); }],
+    ['Добыча из походов', function (s) { return S(s, 'loot'); }],
+    ['Доход городов', function (s) { return S(s, 'inc'); }],
+    ['Уровень героя / артефактов', function (s) { var h = G.hero[s]; return h.st === 'none' ? '—' : h.lvl + ' / ' + h.arts.length; }],
+    ['Технологий / улучшений войск', function (s) { var u = G.up && G.up[s] || { sp: 0, cv: 0, ar: 0 }; return Object.keys(G.tech[s].done).length + ' / ' + (u.sp + u.cv + u.ar); }]
+  ];
+  var h = '<table class="stt"><thead><tr><th></th>' + sides.map(function (s) { return '<th class="c-' + s + '">' + sideTitle(s) + '<br><span class="muted small" style="font-family:var(--body);font-weight:400">' + G.races[s].name.toLowerCase() + '</span></th>'; }).join('') + '</tr></thead><tbody>';
+  rows.forEach(function (r) { h += '<tr><td>' + r[0] + '</td>' + sides.map(function (s) { return '<td>' + r[1](s) + '</td>'; }).join('') + '</tr>'; });
+  h += '<tr class="fin"><td>Итог</td>' + sides.map(function (s) {
+    var win = s === o.winner || (G.mode === 'ally' && s !== 'p' && o.winner !== 'p');
+    return '<td>' + (win ? 'победа' : isDead(G, s) ? 'уничтожен' : 'проиграл') + '</td>';
+  }).join('') + '</tr></tbody></table>';
+  return h;
+}
 function showOver() {
   var o = G.over, t, d, win = o.winner === 'p', three = G.mode !== 'duel';
   if (o.reason === 'boss') {
@@ -2746,10 +3197,11 @@ function showOver() {
   } else if (win) { t = 'Победа'; d = three ? 'Вы уничтожили столицы обоих противников.' : 'Вы уничтожили вражескую столицу.'; }
   else { t = 'Поражение'; d = three ? 'Ваша столица уничтожена: ' + SNAME[o.winner].toLowerCase() + ' победили.' : 'Противник уничтожил вашу столицу.'; }
   snd(win ? 'win' : 'lose');
-  try { localStorage.removeItem('mz3-save'); } catch (e) {}
+  if (!net.role) try { localStorage.removeItem('mz3-save'); } catch (e) {}
   checkAch();
   $('over-title').textContent = t;
   $('over-text').textContent = d + ' Прошло ' + mmss(G.t) + ' игрового времени.';
+  var os = $('over-stats'); if (os) { try { os.innerHTML = statsTable(); } catch (e) { os.innerHTML = ''; } }
   $('over').hidden = false;
 }
 
@@ -2782,17 +3234,32 @@ $('market-body').addEventListener('click', function (e) {
   if (!b || !G) return;
   if (exchange(G, 'p', b.getAttribute('data-from'), b.getAttribute('data-to'), 100)) { renderMarket(); renderRes(); }
 });
-$('newgame').addEventListener('click', function () { saveGame(); showStart(); });
+$('newgame').addEventListener('click', function () {
+  if (net.role && !(G && G.over) && !confirm('Выйти из партии с другом? Игра для вас закончится.')) return;
+  saveGame(); netClose(); showStart();
+});
 $('snd').addEventListener('click', function () { ui.sound = !ui.sound; pref('mz3-snd', ui.sound ? '1' : '0'); renderTools(); snd('tick'); });
 $('achb').addEventListener('click', function () { renderAch(); $('ach').hidden = false; });
 $('ach-close').addEventListener('click', function () { $('ach').hidden = true; });
+(function () {
+  var b = $('fsb'), de = document.documentElement, standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || navigator.standalone;
+  if (!b || standalone || !(de.requestFullscreen || de.webkitRequestFullscreen)) return;
+  b.hidden = false;
+  b.addEventListener('click', function () {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+      else { var r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de); if (r && r.catch) r.catch(function () {}); }
+    } catch (e) {}
+  });
+  document.addEventListener('fullscreenchange', function () { b.textContent = document.fullscreenElement ? 'Свернуть' : 'Во весь экран'; });
+})();
 $('hnt').addEventListener('click', function () { ui.hints = !ui.hints; pref('mz3-hint', ui.hints ? '1' : '0'); renderTools(); renderHint(); });
 document.querySelectorAll('[data-diff]').forEach(function (b) {
   b.addEventListener('click', function () { ui.diff = b.getAttribute('data-diff'); renderTools(); });
 });
 function showStart() { ui.running = false; ui.dlg = null; renderDialog(); renderTools(); $('start').hidden = true; $('modes').hidden = false; }
 document.querySelectorAll('[data-play]').forEach(function (b) {
-  b.addEventListener('click', function () { ui.play = b.getAttribute('data-play'); pref('mz3-play', ui.play); renderTools(); $('modes').hidden = true; $('start').hidden = false; });
+  b.addEventListener('click', function () { ui.play = b.getAttribute('data-play'); if (ui.play !== 'pvp') pref('mz3-play', ui.play); renderTools(); $('modes').hidden = true; $('start').hidden = false; });
 });
 $('back-modes').addEventListener('click', function () { $('start').hidden = true; $('modes').hidden = false; });
 $('cont').addEventListener('click', function () {
@@ -2804,10 +3271,21 @@ $('cont').addEventListener('click', function () {
   $('start').hidden = true; $('modes').hidden = true; $('over').hidden = true; $('market').hidden = true;
   render();
 });
-$('again').addEventListener('click', function () { $('over').hidden = true; showStart(); });
+$('again').addEventListener('click', function () { $('over').hidden = true; netClose(); showStart(); });
 document.querySelectorAll('[data-race]').forEach(function (b) {
-  b.addEventListener('click', function () { startGame(b.getAttribute('data-race')); });
+  b.addEventListener('click', function () { if (ui.play === 'pvp') netHost(b.getAttribute('data-race')); else startGame(b.getAttribute('data-race')); });
 });
+document.querySelectorAll('[data-jrace]').forEach(function (b) {
+  b.addEventListener('click', function () { netJoin(net.hostId, b.getAttribute('data-jrace')); });
+});
+$('join-cancel').addEventListener('click', function () { netClose(); try { history.replaceState(null, '', location.pathname); } catch (e) {} $('join').hidden = true; $('modes').hidden = false; });
+$('lobby-cancel').addEventListener('click', function () { netClose(); showStart(); });
+$('lobby-copy').addEventListener('click', function () {
+  var i = $('lobby-link'); if (!i.value) return;
+  try { navigator.clipboard.writeText(i.value).then(function () { $('lobby-copy').textContent = 'Скопировано'; }, function () { i.select(); }); } catch (e) { i.select(); }
+});
+if (navigator.share) { $('lobby-share').hidden = false; $('lobby-share').addEventListener('click', function () { var l = $('lobby-link').value; if (l) navigator.share({ title: 'Малые земли', text: 'Сыграем 1×1 в «Малые земли»?', url: l }).catch(function () {}); }); }
+$('netmsg-b').addEventListener('click', function () { if (net.role === 'guest') { var h = net.hostId, r = net.race; net.closing = true; try { net.peer.destroy(); } catch (e) {} net.closing = false; net.peer = null; net.conn = null; net.role = 'guest'; netBar('Подключаемся…'); netJoin2(h, r); } });
 document.addEventListener('pointerdown', function () { ui.pressing = true; });
 document.addEventListener('pointerup', function () { setTimeout(function () { ui.pressing = false; }, 80); });
 document.addEventListener('pointercancel', function () { ui.pressing = false; });
@@ -2820,6 +3298,10 @@ selectCell(ownCities(G, 'p')[0].cell);
 renderTools();
 render();
 try { var nd = $('news'), ns = nd.querySelector('summary'); if (pref('mz3-seen') !== NEWS_VER) ns.textContent = 'Что нового · есть обновления'; nd.addEventListener('toggle', function () { if (nd.open) { pref('mz3-seen', NEWS_VER); ns.textContent = 'Что нового'; } }); } catch (e) {}
+(function () {
+  var m = /[#&]pvp=([\w-]+)/.exec(location.hash || '');
+  if (m) { net.hostId = m[1]; $('modes').hidden = true; $('join').hidden = false; }
+})();
 setInterval(frame, 100);
 </script>
 <script>if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
