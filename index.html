@@ -1825,7 +1825,7 @@ var ICONS = {
   tunnel: '<path d="M4 20c0-8 4-12 8-12s8 4 8 12M9 20v-5a3 3 0 0 1 6 0v5M12 4V2"/>'
 };
 var G = null;
-var NEWS_VER = '4.5';
+var NEWS_VER = '4.6';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2803,6 +2803,11 @@ var NETFN = {
   sendArmy: ['g', 's', 'cid', 'v', 'v', 'v', 'v'], recall: ['g', 'a']
 };
 var NETORIG = {};
+/* STUN finds the public address; TURN relays traffic when two networks (e.g. mobile data and home wi-fi) cannot reach each other directly */
+var NET_ICE = { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' },
+  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+] };
 var netLoading = null;
 /* all sources are tried at once: the first that loads wins (a local peerjs.min.js next to index.html is the fastest) */
 function netLoad(ok, fail) {
@@ -2938,7 +2943,7 @@ function netHost(race) {
   netLoad(function () {
     $('lobby-st').textContent = 'Подключаемся к серверу соединений…';
     var id = 'mz' + Math.random().toString(36).slice(2, 10), p;
-    try { p = new Peer(id, { debug: 0 }); } catch (e) { $('lobby-st').textContent = 'Не удалось запустить соединение.'; return; }
+    try { p = new Peer(id, { debug: 0, config: NET_ICE }); } catch (e) { $('lobby-st').textContent = 'Не удалось запустить соединение.'; return; }
     net.peer = p;
     var openTm = setTimeout(function () { if (net.peer === p && !net.id) $('lobby-st').textContent = 'Не удаётся связаться с сервером соединений (0.peerjs.com). Возможно, его блокирует ваша сеть, провайдер или расширение браузера. Попробуйте другую сеть, мобильный интернет или VPN и нажмите «Отмена», затем выберите режим снова.'; }, 12000);
     p.on('open', function (pid) {
@@ -2985,11 +2990,12 @@ function netJoin(hostId, race) {
   $('join').hidden = false; $('join-st').textContent = 'Подключаемся к другу…';
   netLoad(function () {
     var p;
-    try { p = new Peer({ debug: 0 }); } catch (e) { $('join-st').textContent = 'Не удалось запустить соединение.'; return; }
+    try { p = new Peer({ debug: 0, config: NET_ICE }); } catch (e) { $('join-st').textContent = 'Не удалось запустить соединение.'; return; }
     net.peer = p;
-    var jt = setTimeout(function () { if (net.peer === p && !net.inGame) $('join-st').textContent = 'Не удаётся подключиться: сервер соединений или друг недоступны. Проверьте, что друг держит игру открытой, и попробуйте другую сеть или VPN.'; }, 15000);
+    var jt = setTimeout(function () { if (net.peer === p && !net.inGame) $('join-st').textContent = net.srvOpen ? 'Сервер соединений ответил, но прямая связь с другом не установилась: сети телефона и компьютера не видят друг друга. Попробуйте подключить оба устройства к одной сети Wi-Fi или включить VPN на обоих. Проверьте также, что у друга открыта вкладка с игрой.' : 'Не удаётся связаться с сервером соединений. Попробуйте другую сеть или VPN.'; }, 20000);
+    net.srvOpen = false;
     p.on('open', function () {
-      $('join-st').textContent = 'Ищем друга…';
+      net.srvOpen = true; $('join-st').textContent = 'Ищем друга…';
       var c = p.connect(hostId, { reliable: true, serialization: 'json' });
       net.conn = c;
       c.on('open', function () { clearTimeout(jt); net.lastIn = Date.now(); c.send({ t: 'hello', race: race }); $('join-st').textContent = 'Ждём начала партии…'; });
@@ -3008,7 +3014,7 @@ function netJoin2(hostId, race) {
   var keepG = G;
   net.role = 'guest'; net.hostId = hostId; net.race = race;
   netLoad(function () {
-    var p = new Peer({ debug: 0 });
+    var p = new Peer({ debug: 0, config: NET_ICE });
     net.peer = p;
     p.on('open', function () {
       var c = p.connect(hostId, { reliable: true, serialization: 'json' });
