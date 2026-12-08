@@ -2795,7 +2795,7 @@ function renderAch() {
 /* ----- actions ----- */
 /* ===== PvP over WebRTC (PeerJS): the host runs the match, the guest sees a mirrored copy and sends commands ===== */
 var net = { role: null, peer: null, conn: null, lastSnap: 0, evq: [], needTerrain: true, away: false, lastIn: 0, lastPing: 0, inTick: false, inGame: false, lost: false, closing: false, hostId: '', race: '', hostRace: '' };
-var PEER_SRC = ['peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+var PEER_SRC = ['peerjs.min.js', 'https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.4.7/dist/peerjs.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.4.7/peerjs.min.js'];
 var NETFN = {
   startBuild: ['g', 'c', 'v', 'v'], demolish: ['g', 'c', 'v'], startCityUp: ['g', 'c'], enqueue: ['g', 'c', 'v', 'v'],
   startTech: ['g', 's', 'v'], startForgeUp: ['g', 's', 'v'], startHoldBuild: ['g', 's', 'h', 'v'], withdrawHold: ['g', 's', 'h', 'v', 'cid'],
