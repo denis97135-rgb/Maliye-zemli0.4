@@ -466,6 +466,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Город стал детальнее: фон с дорогой и травой, свет и тени у зданий, окна, факелы, дым кузницы и другие мелочи.</li>
         <li>В PvP скорость и пауза общие: по умолчанию 1×. Если один игрок нажал другую скорость или паузу, у друга эта кнопка мигает 10 секунд; нажмёт её, и изменение вступит в силу, иначе скорость не изменится.</li>
         <li>Тёмная тема теперь по умолчанию; переключатель «Тема» в верхней строке.</li>
         <li>Версия для ПК: на клетках нарисованы миниатюры городов трёх рас, руин, логов, пещер и шахт; клетки и подписи крупнее. На телефоне вид прежний.</li>
@@ -1831,7 +1832,7 @@ var ICONS = {
   tunnel: '<path d="M4 20c0-8 4-12 8-12s8 4 8 12M9 20v-5a3 3 0 0 1 6 0v5M12 4V2"/>'
 };
 var G = null;
-var NEWS_VER = '4.7';
+var NEWS_VER = '4.9';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2009,6 +2010,73 @@ function hallSvg(lvl, pc, rid) {
   s += '<rect x="' + (x + 5) + '" y="' + (t + 10) + '" width="4" height="7" fill="#1a1a1e"/><rect x="' + (x + w - 9) + '" y="' + (t + 10) + '" width="4" height="7" fill="#1a1a1e"/>';
   return s;
 }
+/* ----- city view: richer backdrop, lighting filter and building details ----- */
+function shadeHex(h, f) {
+  var n = parseInt(h.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  function m(v) { return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); }
+  return '#' + ((1 << 24) | (m(r) << 16) | (m(g) << 8) | m(b)).toString(16).slice(1);
+}
+function cityBack(c, ground, orc, elf) {
+  var n = c.cell + 3, i;
+  function r(k) { var x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+  var sky = orc ? ['#c9764d', '#efc994'] : elf ? ['#86d3c3', '#e4f5cc'] : ['#86bde9', '#e1efd0'];
+  var s = '<defs><linearGradient id="mzs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient>' +
+    '<linearGradient id="mzg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shadeHex(ground, 0.16) + '"/><stop offset="1" stop-color="' + shadeHex(ground, -0.2) + '"/></linearGradient>' +
+    '<radialGradient id="mzv" cx=".72" cy=".05" r="1"><stop offset="0" stop-color="#fff6d0" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient>' +
+    '<filter id="mzf" x="-15%" y="-25%" width="135%" height="155%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="bl"/>' +
+    '<feDiffuseLighting in="bl" surfaceScale="2.6" diffuseConstant="1.18" lighting-color="#ffffff" result="lt"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting>' +
+    '<feComposite in="SourceGraphic" in2="lt" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="lit"/>' +
+    '<feDropShadow in="lit" dx="1.6" dy="2" stdDeviation="1.3" flood-color="#000" flood-opacity=".38"/></filter></defs>';
+  s += '<rect width="330" height="150" fill="url(#mzg)"/>';
+  // distant hills and sky at the very top
+  s += '<rect width="330" height="9" fill="url(#mzs)"/><path d="M0 9V5Q30-1 70 4T150 3T240 5T330 2V9z" fill="' + shadeHex(ground, -0.3) + '" opacity=".75"/>';
+  // soft ground patches
+  for (i = 0; i < 26; i++) s += '<ellipse cx="' + Math.round(r(i) * 330) + '" cy="' + Math.round(14 + r(i + 40) * 112) + '" rx="' + Math.round(10 + r(i + 80) * 22) + '" ry="' + Math.round(4 + r(i + 120) * 7) + '" fill="' + shadeHex(ground, (r(i + 160) - 0.5) * 0.3) + '" opacity=".38"/>';
+  // the road between the two rows of plots
+  var road = orc ? '#8b6a47' : elf ? '#d8d0ae' : '#cdb98d';
+  s += '<path d="M0 59Q80 55 165 60T330 58V73Q250 77 165 72T0 74z" fill="' + shadeHex(road, -0.22) + '"/><path d="M0 60Q80 57 165 62T330 60V72Q250 75 165 70T0 72z" fill="' + road + '"/>';
+  for (i = 0; i < 34; i++) s += '<ellipse cx="' + Math.round(r(i + 200) * 326 + 2) + '" cy="' + Math.round(62 + r(i + 240) * 8) + '" rx="' + Math.round(3 + r(i + 280) * 3) + '" ry="' + (1.6 + r(i + 320)) + '" fill="' + shadeHex(road, r(i + 360) > 0.5 ? 0.18 : -0.18) + '" opacity=".6"/>';
+  // grass tufts, flowers or bones
+  for (i = 0; i < 38; i++) {
+    var gx = Math.round(r(i + 400) * 326 + 2), gy = Math.round(12 + r(i + 440) * 112);
+    if (gy > 55 && gy < 76) continue;
+    s += '<path d="M' + gx + ' ' + gy + 'l-2.2-5M' + gx + ' ' + gy + 'v-6M' + gx + ' ' + gy + 'l2.2-5" stroke="' + shadeHex(ground, orc ? -0.3 : -0.35) + '" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".8"/>';
+    if (i % 5 === 0) s += orc ? '<path d="M' + gx + ' ' + gy + 'l5-2" stroke="#e8e2d0" stroke-width="1.6" stroke-linecap="round"/>' : '<circle cx="' + (gx + 3) + '" cy="' + (gy - 2) + '" r="1.5" fill="' + ['#fff6c8', '#ffb7c5', '#ffe066', '#cfe6ff'][i % 4] + '"/>';
+  }
+  s += '<rect width="330" height="150" fill="url(#mzv)" pointer-events="none"/>';
+  s += '<path d="M0 128h330v22H0z" fill="' + (orc ? '#4f3a26' : '#6f5a37') + '"/><path d="M0 134q60-6 100 0t130 0 100 0" stroke="' + (orc ? '#6a5236' : '#8a7348') + '" fill="none" stroke-width="3"/>';
+  return s;
+}
+function hallDetail(lvl, rid) {
+  var w = 38 + lvl * 8, h = 28 + lvl * 12, x = 46 - w / 2, t = 126 - h, s = '', i;
+  function torch(tx) { return '<rect x="' + (tx - 1) + '" y="112" width="2" height="9" fill="#4b3318"/><circle cx="' + tx + '" cy="110" r="7" fill="#ffb347" opacity=".28"/><path d="M' + tx + ' 105q3 4 0 7q-3-3 0-7z" fill="#ff8a2a"/><path d="M' + tx + ' 108q1.4 2 0 3.5q-1.4-1.5 0-3.5z" fill="#ffe08a"/>'; }
+  if (rid !== 'elf') {
+    s += '<rect x="46" y="' + t + '" width="' + (w / 2) + '" height="' + h + '" fill="#000" opacity=".14"/>';
+    for (i = t + 8; i < 124; i += 8) s += '<path d="M' + x + ' ' + i + 'h' + w + '" stroke="rgba(0,0,0,.13)" stroke-width=".9"/>';
+    if (rid !== 'orc') for (i = 0; i < lvl + 1; i++) s += '<rect x="' + (x + 6 + i * (w - 18) / Math.max(1, lvl)) + '" y="' + (t + 18) + '" width="4" height="8" fill="#ffdf8a" stroke="rgba(0,0,0,.55)" stroke-width=".8"/>';
+  }
+  return s + torch(31) + torch(61);
+}
+function bDetail(k, L) {
+  var h = 20 + L * 8, t = 56 - h, s = '';
+  function planks(x0, x1) { var d = ''; for (var x = x0; x < x1; x += 5) d += 'M' + x + ' ' + t + 'V56'; return '<path d="' + d + '" stroke="rgba(0,0,0,.17)" stroke-width=".8"/>'; }
+  function lines(x0, x1, step) { var d = ''; for (var y = t + step; y < 56; y += step) d += 'M' + x0 + ' ' + y + 'H' + x1; return '<path d="' + d + '" stroke="rgba(0,0,0,.15)" stroke-width=".8"/>'; }
+  function sh(d) { return '<path d="' + d + '" fill="#000" opacity=".16"/>'; }
+  function hi(d) { return '<path d="' + d + '" fill="#fff" opacity=".17"/>'; }
+  function win(x, y) { return '<rect x="' + x + '" y="' + y + '" width="6" height="7" fill="#ffe08a" stroke="rgba(0,0,0,.55)" stroke-width=".8"/><path d="M' + (x + 3) + ' ' + y + 'v7M' + x + ' ' + (y + 3.5) + 'h6" stroke="rgba(0,0,0,.4)" stroke-width=".6"/>'; }
+  function glow(x, y, r) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ffb347" opacity=".3"/>'; }
+  if (k === 'saw') s += planks(8, 46) + hi('M2 ' + t + 'L26 ' + (t - 12) + 'L26 ' + t + 'z') + sh('M26 ' + (t - 12) + 'L50 ' + t + 'L26 ' + t + 'z') + sh('M26 ' + t + 'H46V56H26z') + win(10, t + 7) + '<path d="M3 56q6-8 14 0z" fill="#e3c88f" opacity=".9"/>';
+  else if (k === 'mine') s += glow(26, 46, 9) + '<circle cx="26" cy="43" r="2" fill="#ffcf5a"/><path d="M14 56l-3 4M38 56l3 4" stroke="#6b6358" stroke-width="2"/><path d="M5 52l3-2 2 2zM44 50l3-2 2 3z" fill="#9a958a"/><circle cx="12" cy="' + (t + 12) + '" r="1.3" fill="#fff" opacity=".7"/>';
+  else if (k === 'mkt') s += '<rect x="2" y="' + (t + 9) + '" width="48" height="3" fill="#000" opacity=".2"/><path d="M12 ' + (t + 12) + 'v4M22 ' + (t + 12) + 'v5M32 ' + (t + 12) + 'v4" stroke="#5b3d18"/><circle cx="12" cy="' + (t + 18) + '" r="2.2" fill="#e8a33a"/><circle cx="22" cy="' + (t + 19) + '" r="2.2" fill="#d8503a"/><circle cx="32" cy="' + (t + 18) + '" r="2.2" fill="#7ab648"/><rect x="38" y="46" width="9" height="10" fill="#b07a3c" stroke="#5b3d18"/><path d="M38 51h9M42.5 46v10" stroke="#5b3d18"/><ellipse cx="6" cy="52" rx="4" ry="4.5" fill="#8a5a2b" stroke="#4b2f12"/>';
+  else if (k === 'store') s += planks(6, 46) + hi('M1 ' + t + 'L26 ' + (t - 13) + 'L26 ' + t + 'z') + sh('M26 ' + (t - 13) + 'L51 ' + t + 'L26 ' + t + 'z') + sh('M26 ' + t + 'H48V56H26z') + '<path d="M2 56q-1-9 5-10q6 1 5 10z" fill="#d6c28f" stroke="#6a5530"/><path d="M4 49h6" stroke="#6a5530"/>';
+  else if (k === 'wall') { var wh = 18 + L * 9, wt = 56 - wh; s += sh('M26 ' + wt + 'H52V56H26z') + '<rect x="24" y="' + (wt + 8) + '" width="3" height="9" fill="#1a1a1e"/><path d="M4 56q3-4 7 0z" fill="#5f8a3a" opacity=".7"/><path d="M0 ' + wt + 'h52" stroke="#fff" opacity=".25"/>'; }
+  else if (k === 'tower') { var th = 26 + L * 8, tt = 56 - th, d = ''; for (var y = tt + 6; y < 56; y += 6) d += 'M15 ' + y + 'H37'; s += '<path d="' + d + '" stroke="rgba(0,0,0,.15)" stroke-width=".8"/>' + sh('M26 ' + tt + 'H37V56H26z') + (L >= 2 ? '<rect x="22" y="' + (tt + 20) + '" width="3.5" height="8" fill="#1a1a1e"/>' : '') + (L >= 3 ? glow(26, tt - 7, 7) + '<path d="M26 ' + (tt - 11) + 'q3 -4 0 -7q-3 3 0 7z" fill="#ff8a2a"/>' : ''); }
+  else if (k === 'barr') s += planks(5, 47) + hi('M0 ' + t + 'L26 ' + (t - 13) + 'L26 ' + t + 'z') + sh('M26 ' + (t - 13) + 'L52 ' + t + 'L26 ' + t + 'z') + sh('M26 ' + t + 'H49V56H26z') + '<path d="M20 38q6-6 12 0" stroke="#1a0f08" fill="none" stroke-width="1.4"/>' + glow(37, 47, 6) + '<rect x="36" y="45" width="2" height="6" fill="#4b3318"/><path d="M36.5 43q2 2 0 3q-2-1 0-3z" fill="#ff8a2a"/>';
+  else if (k === 'stable') s += planks(5, 47) + hi('M0 ' + t + 'L26 ' + (t - 11) + 'L26 ' + t + 'z') + sh('M26 ' + (t - 11) + 'L52 ' + t + 'L26 ' + t + 'z') + sh('M26 ' + t + 'H49V56H26z') + '<rect x="40" y="50" width="11" height="6" rx="2" fill="#e0c060" stroke="#8a6a20"/><path d="M42 50v6M46 50v6" stroke="#8a6a20" stroke-width=".7"/><path d="M0 56V48M8 56V48M0 50.5H8" stroke="#5e4420" stroke-width="1.6"/>';
+  else if (k === 'siege') s += '<path d="M14 49v12M8 55h12M40 49v12M34 55h12" stroke="#2a1a0a" stroke-width="1.4"/><path d="M3 46h46" stroke="#fff" opacity=".18"/><circle cx="48" cy="52" r="2.6" fill="#8c8c92" stroke="#444"/>';
+  else if (k === 'forge') s += lines(4, 48, 6) + sh('M26 ' + t + 'H48V56H26z') + glow(22, 48, 11) + '<circle cx="38" cy="' + (t - 25) + '" r="4.5" fill="#bbb" opacity=".35"/><circle cx="41" cy="' + (t - 31) + '" r="3.4" fill="#bbb" opacity=".25"/><circle cx="33" cy="52" r="1" fill="#ffd36b"/><circle cx="36" cy="49" r=".9" fill="#ffd36b"/>';
+  return s;
+}
 function miniSvg(c) {
   var rid = G.races[c.side].id, orc = rid === 'orc', elf = rid === 'elf', pc = SIDEPC[c.side], tk = G.terrain[c.cell];
   var pres = BKEYS.filter(function (k) { return c.b[k] > 0; });
@@ -2017,18 +2085,19 @@ function miniSvg(c) {
   if (orc && tk === 'forest') ground = '#5d6a3a';
   if (elf) ground = tk === 'mountain' ? '#6f9a70' : tk === 'steppe' ? '#9fb25a' : '#4f9a52';
   var s = '<svg class="mini" viewBox="0 0 330 150" role="group" aria-label="Город ' + esc(c.name) + ': ' + pres.length + ' зданий из ' + slotsOf(c) + '">';
-  s += '<rect width="330" height="150" fill="' + ground + '"/><path d="M0 128h330v22H0z" fill="' + (orc ? '#4f3a26' : '#6f5a37') + '"/><path d="M0 134q60-6 100 0t130 0 100 0" stroke="' + (orc ? '#6a5236' : '#8a7348') + '" fill="none" stroke-width="3"/>';
+  s += cityBack(c, ground, orc, elf);
   if (tk === 'forest') s += '<g fill="#1f5a2a" opacity=".55"><path d="M8 40l9-18 9 18zM290 30l9-18 9 18zM300 70l9-18 9 18zM10 90l9-18 9 18z"/></g>';
   else if (tk === 'mountain') s += '<g fill="#555d6e" opacity=".6"><path d="M200 20l22-18 22 18zM268 24l26-22 26 22z"/></g>';
   else if (tk === 'steppe') s += '<g stroke="#8a6f1a" stroke-width="2.4" opacity=".6" fill="none"><path d="M12 30v-8M16 30v-10M20 30v-8M296 20v-8M300 20v-10M304 20v-8"/></g>';
   if (orc) { for (var sx = 4; sx < 326; sx += 14) s += '<polygon points="' + sx + ',150 ' + (sx + 5) + ',140 ' + (sx + 10) + ',150" fill="#d8d2bd" opacity=".75"/>'; }
   var dl = ui.dlg && ui.dlg.cid === c.id ? ui.dlg : null;
-  s += '<g class="slot" data-act="hall" role="button" tabindex="0" aria-label="Крепость: улучшение города, герой, исследования"><rect class="hit" x="0" y="0" width="92" height="150" fill="#fff" fill-opacity="0"/>' + hallSvg(c.lvl, pc, rid) +
+  s += '<g class="slot" data-act="hall" role="button" tabindex="0" aria-label="Крепость: улучшение города, герой, исследования"><rect class="hit" x="0" y="0" width="92" height="150" fill="#fff" fill-opacity="0"/><ellipse cx="46" cy="127" rx="' + (c.lvl * 4 + 34) + '" ry="5.5" fill="#1a1006" opacity=".32"/><g filter="url(#mzf)">' + hallSvg(c.lvl, pc, rid) + hallDetail(c.lvl, rid) + '</g>' +
     (dl && dl.type === 'hall' ? '<rect x="1" y="2" width="90" height="126" rx="6" fill="none" stroke="#fff" stroke-width="3"/>' : '') + '</g>';
   s += '<text x="46" y="143" font-size="10" text-anchor="middle" fill="#f4efe0" font-family="PT Sans,sans-serif" font-weight="700">ур. ' + c.lvl + (c.cap ? ' · столица' : '') + '</text>';
   for (var n = 0; n < maxS; n++) {
     var x = 96 + (n % 5) * 46.5, y = 8 + Math.floor(n / 5) * 66, k = slotKey(c, n);
     s += '<g class="slot" data-act="slot" data-n="' + n + '" role="button" tabindex="0" aria-label="Место ' + (n + 1) + ': ' + (k ? BUILD[k].name + (c.b[k] ? ', ' + c.b[k] + ' ур.' : ', строится') : n >= slotsOf(c) ? 'закрыто, нужен город повыше' : 'свободно') + '" transform="translate(' + x + ',' + y + ') scale(.82)"><rect class="hit" x="-2" y="0" width="58" height="66" rx="5" fill="#fff" fill-opacity="0"/>';
+    if (n < slotsOf(c)) s += '<rect x="-2" y="53" width="56" height="9" rx="4" fill="#d8cfae" opacity=".4"/>';
     if (n >= slotsOf(c)) {
       var need = 3;
       for (var L = 1; L <= 3; L++) if (SLOTS[L] + (c.cap ? 1 : 0) > n) { need = L; break; }
@@ -2037,7 +2106,7 @@ function miniSvg(c) {
       s += '<rect x="1" y="2" width="52" height="58" rx="4" fill="#fff" opacity=".1" stroke="#f4efe0" stroke-dasharray="4 3"/>';
     } else {
       var Lv = c.b[k], building = c.job && c.job.kind === 'b' && c.job.key === k;
-      if (Lv > 0) s += paint(bSvg(k, Lv, pc), rid);
+      if (Lv > 0) s += '<ellipse cx="26" cy="57" rx="31" ry="5.5" fill="#1a1006" opacity=".3"/><g filter="url(#mzf)">' + paint(bSvg(k, Lv, pc) + bDetail(k, Lv), rid) + '</g>';
       if (building) s += '<rect x="1" y="2" width="52" height="58" rx="4" fill="#000" opacity="' + (Lv ? 0.18 : 0.35) + '"/><path d="M4 56L50 8M4 36L30 8M24 56l26-26" stroke="#e8c36a" stroke-width="2"/>';
       for (var j = 0; j < 3; j++) s += '<rect x="' + (6 + j * 10) + '" y="60" width="8" height="5" fill="' + (j < Lv ? '#f2c94c' : 'none') + '" stroke="#f2c94c" stroke-width="1"/>';
     }
@@ -2970,25 +3039,37 @@ function netHost(race) {
   netClose();
   net.role = 'host'; net.hostRace = race; net.id = '';
   $('start').hidden = true; $('lobby').hidden = false; $('lobby-link').value = ''; $('lobby-st').textContent = 'Загружаем сетевую библиотеку…';
-  netLoad(function () {
-    $('lobby-st').textContent = 'Подключаемся к серверу соединений…';
-    var id = 'mz' + Math.random().toString(36).slice(2, 10), p;
-    try { p = new Peer(id, { debug: 0, config: NET_ICE }); } catch (e) { $('lobby-st').textContent = 'Не удалось запустить соединение.'; return; }
-    net.peer = p;
-    var openTm = setTimeout(function () { if (net.peer === p && !net.id) $('lobby-st').textContent = 'Не удаётся связаться с сервером соединений (0.peerjs.com). Возможно, его блокирует ваша сеть, провайдер или расширение браузера. Попробуйте другую сеть, мобильный интернет или VPN и нажмите «Отмена», затем выберите режим снова.'; }, 12000);
-    p.on('open', function (pid) {
-      clearTimeout(openTm); net.id = pid;
-      $('lobby-link').value = location.origin + location.pathname + '#pvp=' + pid;
-      $('lobby-st').textContent = 'Ссылка готова. Ждём друга…';
-    });
-    p.on('connection', netHostConn);
-    p.on('disconnected', function () { if (!net.closing) try { p.reconnect(); } catch (e) {} });
-    p.on('error', function (e) {
-      if (net.closing) return;
-      if (e && e.type === 'unavailable-id') { netHost(race); return; }
-      if (!G || !G.pvp) $('lobby-st').textContent = 'Ошибка соединения (' + ((e && e.type) || 'сеть') + '). Нажмите «Отмена» и попробуйте ещё раз.';
-    });
-  }, function (msg) { $('lobby-st').textContent = msg; });
+  netLoad(function () { netHostPeer(1); }, function (msg) { $('lobby-st').textContent = msg; });
+}
+/* the public broker is sometimes slow or drops a connection: retry with a fresh id a few times before giving up */
+function netHostPeer(n) {
+  if (net.role !== 'host') return;
+  if (net.peer) { net.closing = true; try { net.peer.destroy(); } catch (e) {} net.closing = false; net.peer = null; }
+  net.id = '';
+  $('lobby-st').textContent = 'Подключаемся к серверу соединений…' + (n > 1 ? ' (попытка ' + n + ' из 4)' : '');
+  var id = 'mz' + Math.random().toString(36).slice(2, 10), p, tm, retried = false;
+  try { p = new Peer(id, { debug: 0, config: NET_ICE }); } catch (e) { $('lobby-st').textContent = 'Не удалось запустить соединение.'; return; }
+  net.peer = p;
+  function retry() {
+    if (retried || net.peer !== p || net.role !== 'host' || net.id) return;
+    retried = true; clearTimeout(tm);
+    if (n < 4) netHostPeer(n + 1);
+    else $('lobby-st').textContent = 'Не удаётся связаться с сервером соединений (0.peerjs.com). Возможно, его блокирует ваша сеть, провайдер или расширение браузера. Попробуйте другую сеть, мобильный интернет или VPN и нажмите «Отмена», затем выберите режим снова.';
+  }
+  tm = setTimeout(retry, 6000);
+  p.on('open', function (pid) {
+    if (net.peer !== p) return;
+    clearTimeout(tm); net.id = pid;
+    $('lobby-link').value = location.origin + location.pathname + '#pvp=' + pid;
+    $('lobby-st').textContent = 'Ссылка готова. Ждём друга…';
+  });
+  p.on('connection', function (c) { if (net.peer === p) netHostConn(c); });
+  p.on('disconnected', function () { if (!net.closing && net.peer === p && net.id) try { p.reconnect(); } catch (e) {} });
+  p.on('error', function (e) {
+    if (net.closing || net.peer !== p) return;
+    if (!net.id) { retry(); return; }
+    if (!G || !G.pvp) $('lobby-st').textContent = 'Ошибка соединения (' + ((e && e.type) || 'сеть') + '). Нажмите «Отмена» и попробуйте ещё раз.';
+  });
 }
 function netHostConn(c) {
   c.on('open', function () {
@@ -3015,8 +3096,9 @@ function netHostMsg(m) {
   else if (m.t === 'spd') { pvpSpeed(G, 'e', m.to); net.lastSnap = 0; }
 }
 /* guest */
-function netJoin(hostId, race) {
+function netJoin(hostId, race, again) {
   netClose();
+  net.joinTry = again ? (net.joinTry || 0) : 0;
   net.role = 'guest'; net.hostId = hostId; net.race = race;
   $('join').hidden = false; $('join-st').textContent = 'Подключаемся к другу…';
   netLoad(function () {
@@ -3025,6 +3107,7 @@ function netJoin(hostId, race) {
     net.peer = p;
     var jt = setTimeout(function () { if (net.peer === p && !net.inGame) $('join-st').textContent = net.srvOpen ? 'Сервер соединений ответил, но прямая связь с другом не установилась: сети телефона и компьютера не видят друг друга. Попробуйте подключить оба устройства к одной сети Wi-Fi или включить VPN на обоих. Проверьте также, что у друга открыта вкладка с игрой.' : 'Не удаётся связаться с сервером соединений. Попробуйте другую сеть или VPN.'; }, 20000);
     net.srvOpen = false;
+    setTimeout(function () { if (net.peer === p && !net.srvOpen && !net.inGame && net.joinTry < 3) { net.joinTry++; netJoin(hostId, race, true); } }, 6000);
     p.on('open', function () {
       net.srvOpen = true; $('join-st').textContent = 'Ищем друга…';
       var c = p.connect(hostId, { reliable: true, serialization: 'json' });
