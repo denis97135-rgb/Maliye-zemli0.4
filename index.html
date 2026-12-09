@@ -442,37 +442,25 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 
 <div class="dlg" id="dlg" role="dialog" aria-label="Город" hidden></div>
 
-<div class="overlay" id="modes">
+<div class="overlay" id="obj">
   <div class="sheet">
     <h2>Малые земли</h2>
-    <p>Выберите режим игры. Расу и сложность выберете на следующем шаге.</p>
+    <p>Выберите цель партии. Затем выберете число игроков и расу.</p>
     <button class="btn wide primary" id="cont" type="button" hidden>Продолжить сохранённую партию</button>
     <div class="races">
-      <button class="race" type="button" data-play="duel">
-        <strong>1 × 1</strong>
-        <span>Дуэль: вы против одного бота.</span>
+      <button class="race" type="button" data-obj="kill">
+        <strong>Уничтожение</strong>
+        <span>Разрушьте все города противника, а затем его столицу.</span>
       </button>
-      <button class="race" type="button" data-play="ally">
-        <strong>1 × 2</strong>
-        <span>Вы против двух ботов. Они в союзе и воюют только с вами.</span>
-      </button>
-      <button class="race" type="button" data-play="ffa">
-        <strong>1 × 1 × 1</strong>
-        <span>Трое игроков, каждый сам за себя: воюют все со всеми.</span>
-      </button>
-      <button class="race" type="button" data-play="citadel">
-        <strong>Цитадель</strong>
-        <span>1 × 1 против бота: в центре карты тёмная крепость с растущим гарнизоном. Кто первым возьмёт её штурмом, тот побеждает. Столицы разрушить нельзя.</span>
-      </button>
-      <button class="race" type="button" data-play="pvp">
-        <strong>С другом (PvP)</strong>
-        <span>1 × 1 против живого игрока: вы получите ссылку, друг откроет её и подключится к вашей партии.</span>
+      <button class="race" type="button" data-obj="cit">
+        <strong>Захват Цитадели</strong>
+        <span>В центре карты стоит тёмная крепость, её гарнизон растёт каждую секунду. Кто первым возьмёт её штурмом, тот побеждает. Столицы разрушить нельзя.</span>
       </button>
     </div>
     <details id="news">
       <summary>Что нового</summary>
       <ul>
-        <li>Новый режим «Цитадель»: в центре карты тёмная крепость, гарнизон которой растёт каждую секунду. Кто первым возьмёт её штурмом, тот побеждает. Столицы разрушить нельзя. Можно играть против бота и с другом (галочка в лобби).</li>
+        <li>Новый порядок выбора: цель партии (уничтожение или захват Цитадели), затем число игроков (1×1, 1×2, 1×1×1 или с другом), затем раса. Цитадель работает во всех режимах: в центре карты тёмная крепость, гарнизон которой растёт каждую секунду; кто первым возьмёт её штурмом, тот побеждает, а столицы разрушить нельзя.</li>
         <li>Нейтральные полководцы: с 5-й волны каждая следующая сильнее предыдущей ещё примерно на 13% (5-я ×1,15, 8-я ×1,54, 10-я ×1,8 к обычной силе). 10-я волна теперь очень тяжёлая.</li>
         <li>Боты умнее: если в цель их похода пришло подкрепление и победа уже невозможна, они разворачивают армию. Добыча ботов: лёгкий ×0,9, обычный ×1,1, тяжёлый ×1,3.</li>
         <li>Город стал детальнее: фон с дорогой и травой, свет и тени у зданий, окна, факелы, дым кузницы и другие мелочи.</li>
@@ -501,6 +489,31 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
+<div class="overlay" id="modes" hidden>
+  <div class="sheet">
+    <h2>Малые земли</h2>
+    <div class="xrow"><p style="margin:0">Выберите число игроков.</p><button class="linkbtn" id="back-obj" type="button">Сменить цель</button></div>
+    <div class="races">
+      <button class="race" type="button" data-play="duel">
+        <strong>1 × 1</strong>
+        <span>Дуэль: вы против одного бота.</span>
+      </button>
+      <button class="race" type="button" data-play="ally">
+        <strong>1 × 2</strong>
+        <span>Вы против двух ботов. Они в союзе и воюют только с вами.</span>
+      </button>
+      <button class="race" type="button" data-play="ffa">
+        <strong>1 × 1 × 1</strong>
+        <span>Трое игроков, каждый сам за себя: воюют все со всеми.</span>
+      </button>
+      <button class="race" type="button" data-play="pvp">
+        <strong>С другом (PvP)</strong>
+        <span>1 × 1 против живого игрока: вы получите ссылку, друг откроет её и подключится к вашей партии.</span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <div class="netmsg" id="netmsg" hidden><span id="netmsg-t"></span><button class="btn" id="netmsg-b" type="button" hidden>Переподключиться</button></div>
 
 <div class="overlay" id="lobby" hidden>
@@ -508,7 +521,6 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <h2>Игра с другом</h2>
     <p id="lobby-st">Готовим ссылку…</p>
     <input class="linkbox" id="lobby-link" readonly aria-label="Ссылка для друга" value="">
-    <label class="small" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="lobby-cit"> Режим «Цитадель»: победит тот, кто первым возьмёт крепость в центре (столицы разрушить нельзя)</label>
     <div class="xrow"><button class="btn primary" id="lobby-copy" type="button">Скопировать ссылку</button><button class="btn" id="lobby-share" type="button" hidden>Поделиться</button></div>
     <p class="small muted">Отправьте ссылку другу. Как только он откроет её и выберет расу, партия начнётся сама. Партию считает ваше устройство: не закрывайте эту вкладку и держите её открытой. Если друг отключится, его город возьмёт на себя бот, пока друг не вернётся по той же ссылке.</p>
     <button class="linkbtn" id="lobby-cancel" type="button">Отмена</button>
@@ -980,9 +992,9 @@ function addLair(g, cell, type, P) {
   return l;
 }
 function mkHero() { return { st: 'none', city: null, rest: 0, job: null, lvl: 1, xp: 0, arts: [] }; }
-function newGame(pr, er, diff, mode, fr) {
+function newGame(pr, er, diff, mode, fr, cit) {
   var three = mode === 'ally' || mode === 'ffa', sides = three ? ['p', 'e', 'f'] : ['p', 'e'];
-  var g = { cit: mode === 'citadel', mode: three ? mode : 'duel', sides: sides, dead: {}, terrain: genTerrain(), diffId: diff || 'normal', tech: {}, up: {}, fjob: {}, bosses: [], bossWave: 0, nextBoss: 270 + Math.random() * 40, nextEvent: 200 + Math.random() * 60, fx: { all: null, w: null, i: null }, t: 0,
+  var g = { cit: !!cit, mode: three ? mode : 'duel', sides: sides, dead: {}, terrain: genTerrain(), diffId: diff || 'normal', tech: {}, up: {}, fjob: {}, bosses: [], bossWave: 0, nextBoss: 270 + Math.random() * 40, nextEvent: 200 + Math.random() * 60, fx: { all: null, w: null, i: null }, t: 0,
     races: { p: RACES[pr], e: RACES[er] }, res: {}, cities: [], armies: [], lairs: [], holds: [], hero: {}, nid: 1, nextLair: 40, nextHold: 60, aiT: {}, reserve: {}, over: null, ev: [], stats: {} };
   if (three) g.races.f = RACES[fr || er];
   sides.forEach(function (s) {
@@ -1862,7 +1874,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '5.2';
+var NEWS_VER = '5.3';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2863,7 +2875,7 @@ function renderTools() {
   $('hnt').textContent = 'Подсказки'; $('hnt').className = 'linkbtn' + (ui.hints ? '' : ' off');
   document.querySelectorAll('[data-diff]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-diff') === ui.diff)); });
     var pd = $('play-desc');
-  if (pd) pd.textContent = 'Режим: ' + { duel: '1 × 1', ally: '1 × 2, боты в союзе', ffa: '1 × 1 × 1, каждый за себя', citadel: 'Цитадель: захватите тёмную крепость в центре раньше соперника', pvp: 'PvP: 1 × 1 против друга по ссылке' }[ui.play];
+  if (pd) pd.textContent = (ui.obj === 'cit' ? 'Цель: захват Цитадели. ' : 'Цель: уничтожение. ') + 'Режим: ' + { duel: '1 × 1', ally: '1 × 2, боты в союзе', ffa: '1 × 1 × 1, каждый за себя', pvp: 'PvP: 1 × 1 против друга по ссылке' }[ui.play];
   var db = $('diff-box'); if (db) db.hidden = ui.play === 'pvp';
   $('cont').hidden = !loadSave();
   try { window.scrollTo(0, 0); } catch (e) {}
@@ -3068,7 +3080,7 @@ function enterGame(msg) {
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
   if (G.pvp) { ui.speed = G.spd === undefined ? 1 : G.spd; document.body.classList.add('pvp'); } else document.body.classList.remove('pvp');
   pushLog('n', msg, true);
-  $('start').hidden = true; $('modes').hidden = true; $('over').hidden = true; $('market').hidden = true; $('lobby').hidden = true; $('join').hidden = true;
+  $('start').hidden = true; $('modes').hidden = true; $('obj').hidden = true; $('over').hidden = true; $('market').hidden = true; $('lobby').hidden = true; $('join').hidden = true;
   render();
 }
 /* host */
@@ -3126,7 +3138,7 @@ function netHostMsg(m) {
   if (m.t === 'hello') {
     if (!RACES[m.race]) return;
     if (!G || !G.pvp) {
-      G = newGame(net.hostRace, m.race, 'pvp', $('lobby-cit') && $('lobby-cit').checked ? 'citadel' : 'duel'); G.pvp = true; G.spd = 1; G.vote = null; net.away = false; net.needTerrain = true; net.evq = []; net.lastSnap = 0;
+      G = newGame(net.hostRace, m.race, 'pvp', 'duel', undefined, ui.obj === 'cit'); G.pvp = true; G.spd = 1; G.vote = null; net.away = false; net.needTerrain = true; net.evq = []; net.lastSnap = 0;
       enterGame(G.cit ? 'Партия с другом: кто первым возьмёт штурмом Цитадель тьмы в центре карты (C3), тот победил. Столицы разрушить нельзя.' : 'Партия с другом началась. Чтобы победить, разрушьте все города друга, а затем его столицу.');
     } else { net.needTerrain = true; net.lastSnap = 0; netAway(false); }
   } else if (m.t === 'cmd') netCmd(m);
@@ -3204,7 +3216,7 @@ function netWatch(now) {
 function startGame(race) {
   netClose();
   var foes = Object.keys(RACES).filter(function (x) { return x !== race; }).sort(function () { return Math.random() - 0.5; });
-  G = newGame(race, foes[0], ui.diff, ui.play, foes[1]);
+  G = newGame(race, foes[0], ui.diff, ui.play, foes[1], ui.obj === 'cit');
   enterGame(G.cit ? 'Захватите Цитадель тьмы в центре карты (C3): это победа. Её гарнизон растёт каждую секунду, медлить нельзя. Столицы разрушить нельзя.' : G.mode === 'duel' ? 'Начните с лесопилки, рынка и казарм. Чтобы победить, разрушьте все города врага, а затем его столицу.'
     : G.mode === 'ally' ? 'Красные и бирюзовые в союзе и воюют только с вами. Чтобы победить, уничтожьте столицы обоих.'
     : 'Красные и бирюзовые воюют со всеми, в том числе друг с другом. Победите, когда останетесь одни.');
@@ -3369,7 +3381,7 @@ function showOver() {
   var o = G.over, t, d, win = o.winner === 'p', three = G.mode !== 'duel';
   if (o.reason === 'citadel') {
     if (win) { t = 'Победа'; d = 'Вы взяли штурмом Цитадель тьмы раньше противника.'; }
-    else { t = 'Поражение'; d = 'Противник первым взял Цитадель тьмы.'; }
+    else { t = 'Поражение'; d = three ? SNAME[o.winner] + ' первыми взяли Цитадель тьмы.' : 'Противник первым взял Цитадель тьмы.'; }
   } else if (o.reason === 'boss') {
     if (win) { t = 'Победа'; d = 'Нейтральный полководец разрушил столицу противника, а ваша выстояла.'; }
     else { t = 'Поражение'; d = 'Нейтральный полководец разрушил вашу столицу. В следующий раз держите больше войск, стройте стены и башни.'; }
@@ -3441,7 +3453,11 @@ $('hnt').addEventListener('click', function () { ui.hints = !ui.hints; pref('mz3
 document.querySelectorAll('[data-diff]').forEach(function (b) {
   b.addEventListener('click', function () { ui.diff = b.getAttribute('data-diff'); renderTools(); });
 });
-function showStart() { ui.running = false; ui.dlg = null; renderDialog(); renderTools(); $('start').hidden = true; $('modes').hidden = false; }
+function showStart() { ui.running = false; ui.dlg = null; renderDialog(); renderTools(); $('start').hidden = true; $('modes').hidden = true; $('obj').hidden = false; }
+document.querySelectorAll('[data-obj]').forEach(function (b) {
+  b.addEventListener('click', function () { ui.obj = b.getAttribute('data-obj'); pref('mz3-obj', ui.obj); renderTools(); $('obj').hidden = true; $('modes').hidden = false; });
+});
+$('back-obj').addEventListener('click', function () { $('modes').hidden = true; $('obj').hidden = false; });
 document.querySelectorAll('[data-play]').forEach(function (b) {
   b.addEventListener('click', function () { ui.play = b.getAttribute('data-play'); if (ui.play !== 'pvp') pref('mz3-play', ui.play); else netLoad(function () {}, function () {}); renderTools(); $('modes').hidden = true; $('start').hidden = false; });
 });
@@ -3452,7 +3468,7 @@ $('cont').addEventListener('click', function () {
   G = d.g; ui.sent = d.sent || 0; ui.seen = {}; G.armies.forEach(function (a) { ui.seen[a.id] = 1; }); G.bosses.forEach(function (b) { ui.seen['b' + b.id] = 1; });
   selectCell(capitalOf(G, 'p').cell); ui.tab = 'build'; ui.running = true; ui.last = Date.now(); ui.shownOver = false; ui.log = [];
   pushLog('n', 'Партия продолжена.');
-  $('start').hidden = true; $('modes').hidden = true; $('over').hidden = true; $('market').hidden = true;
+  $('start').hidden = true; $('modes').hidden = true; $('obj').hidden = true; $('over').hidden = true; $('market').hidden = true;
   render();
 });
 $('again').addEventListener('click', function () { $('over').hidden = true; netClose(); showStart(); });
@@ -3462,7 +3478,7 @@ document.querySelectorAll('[data-race]').forEach(function (b) {
 document.querySelectorAll('[data-jrace]').forEach(function (b) {
   b.addEventListener('click', function () { netJoin(net.hostId, b.getAttribute('data-jrace')); });
 });
-$('join-cancel').addEventListener('click', function () { netClose(); try { history.replaceState(null, '', location.pathname); } catch (e) {} $('join').hidden = true; $('modes').hidden = false; });
+$('join-cancel').addEventListener('click', function () { netClose(); try { history.replaceState(null, '', location.pathname); } catch (e) {} $('join').hidden = true; $('obj').hidden = false; });
 $('lobby-cancel').addEventListener('click', function () { netClose(); showStart(); });
 $('lobby-copy').addEventListener('click', function () {
   var i = $('lobby-link'); if (!i.value) return;
@@ -3475,7 +3491,8 @@ document.addEventListener('pointerup', function () { setTimeout(function () { ui
 document.addEventListener('pointercancel', function () { ui.pressing = false; });
 
 ui.sound = pref('mz3-snd') !== '0'; ui.hints = pref('mz3-hint') !== '0';
-ui.play = pref('mz3-play'); if (['duel', 'ally', 'ffa', 'citadel'].indexOf(ui.play) < 0) ui.play = 'duel';
+ui.play = pref('mz3-play'); if (['duel', 'ally', 'ffa'].indexOf(ui.play) < 0) ui.play = 'duel';
+ui.obj = pref('mz3-obj') === 'cit' ? 'cit' : 'kill';
 $('ri-g').innerHTML = ICONS.gold; $('ri-w').innerHTML = ICONS.lumber; $('ri-i').innerHTML = ICONS.tunnel;
 G = newGame('human', 'orc');
 selectCell(ownCities(G, 'p')[0].cell);
@@ -3484,7 +3501,7 @@ render();
 try { var nd = $('news'), ns = nd.querySelector('summary'); if (pref('mz3-seen') !== NEWS_VER) ns.textContent = 'Что нового · есть обновления'; nd.addEventListener('toggle', function () { if (nd.open) { pref('mz3-seen', NEWS_VER); ns.textContent = 'Что нового'; } }); } catch (e) {}
 (function () {
   var m = /[#&]pvp=([\w-]+)/.exec(location.hash || '');
-  if (m) { netLoad(function () {}, function () {}); net.hostId = m[1]; $('modes').hidden = true; $('join').hidden = false; }
+  if (m) { netLoad(function () {}, function () {}); net.hostId = m[1]; $('modes').hidden = true; $('obj').hidden = true; $('join').hidden = false; }
 })();
 setInterval(frame, 100);
 </script>
