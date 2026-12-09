@@ -784,6 +784,8 @@ var HKEYS = ['gold', 'lumber', 'tunnel'];
 var DIFFS = { pvp: { name: 'PvP', boss: 1, inc: 1, think: 2, start: 300, margin: 1.3 }, easy: { name: 'Лёгкий', boss: 0.7, inc: 0.9, think: 3, start: 480, margin: 2.0 }, normal: { name: 'Обычный', boss: 0.9, inc: 1.1, think: 2, start: 300, margin: 1.3 }, hard: { name: 'Тяжёлый', boss: 1.0, inc: 1.3, think: 1.5, start: 240, margin: 1.2 } };
 var HERO_XP = [0, 50, 130, 250, 420];
 var BOSS_MULT = 2.0, BOSS_SPC = 30;
+/* every warlord of a wave marches the same time, so all sides are hit at once; far ones just walk faster */
+var BOSS_T = 6 * BOSS_SPC;
 /* forge: each forge level unlocks one more upgrade step for every unit type; upgraded units hit harder but cost more to train */
 var TIER = { atk: 0.25, cost: 0.30 };
 var FORGE_UP = [null, { g: 150, w: 80, i: 120, t: 40 }, { g: 300, w: 150, i: 260, t: 65 }, { g: 520, w: 240, i: 460, t: 95 }];
@@ -1954,7 +1956,7 @@ function spawnBosses(g, only) {
     if (!cells.length) return;
     var cell = cells[Math.floor(Math.random() * cells.length)], P = Math.round(bossPower(g, g.t, side, g.bossWave) * 10) / 10, d = dist(cell, cap.cell);
     var nm = BOSS_NAMES[(g.bossWave * 2 + k) % BOSS_NAMES.length];
-    g.bosses.push({ id: g.nid++, side: side, name: nm, ax: cx(cell), ay: cy(cell), bx: cx(cap.cell), by: cy(cap.cell), total: d * BOSS_SPC, left: d * BOSS_SPC, P: P, P0: P });
+    g.bosses.push({ id: g.nid++, side: side, name: nm, ax: cx(cell), ay: cy(cell), bx: cx(cap.cell), by: cy(cap.cell), total: BOSS_T, left: BOSS_T, P: P, P0: P });
     ev(g, side, (side === 'p' ? 'Нейтральный полководец ' : 'К противнику идёт нейтральный полководец ') + nm + (side === 'p' ? ' идёт на вашу столицу! Сила ' + Math.round(P) : ' (сила ' + Math.round(P) + ')'));
   });
 }
