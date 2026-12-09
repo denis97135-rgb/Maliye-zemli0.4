@@ -407,6 +407,9 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 .overlay { overscroll-behavior: contain; }
+#fb-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 120px; font: inherit; color: var(--fg); background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+#fb-text:focus { outline: none; border-color: var(--accent); }
+.sheet p.fb-info { font-size: 0.82rem; }
 .sheet { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; width: 100%; max-width: 440px; margin-block: auto; display: flex; flex-direction: column; gap: 14px; }
 .sheet h2 { font-family: var(--display); font-size: 1.6rem; line-height: 1.15; margin: 0; text-wrap: balance; }
 .sheet p { margin: 0; color: var(--muted); }
@@ -426,7 +429,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 <div class="app">
   <div class="top">
     <h1>Малые земли</h1>
-    <span class="tools"><button class="linkbtn" id="snd" type="button">Звук</button><button class="linkbtn" id="musb" type="button">Музыка</button><button class="linkbtn" id="hnt" type="button">Подсказки</button><button class="linkbtn" id="thm" type="button">Тема</button><button class="linkbtn" id="fsb" type="button" hidden>Во весь экран</button><button class="linkbtn" id="achb" type="button">Награды</button><button class="linkbtn" id="newgame" type="button">Заново</button></span>
+    <span class="tools"><button class="linkbtn" id="snd" type="button">Звук</button><button class="linkbtn" id="musb" type="button">Музыка</button><button class="linkbtn" id="hnt" type="button">Подсказки</button><button class="linkbtn" id="thm" type="button">Тема</button><button class="linkbtn" id="fsb" type="button" hidden>Во весь экран</button><button class="linkbtn" id="achb" type="button">Награды</button><button class="linkbtn" id="fbb" type="button">Отзыв</button><button class="linkbtn" id="newgame" type="button">Заново</button></span>
   </div>
   <p class="rotate" id="rot">Лучше играть, повернув телефон горизонтально.</p>
   <div class="stick">
@@ -505,10 +508,13 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <div class="menurow">
       <button class="btn" id="m-ach" type="button">Награды</button>
       <button class="btn" id="m-sett" type="button">Настройки</button>
+      <button class="btn" id="m-fb" type="button">Отзыв</button>
     </div>
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Игра отправляет анонимную статистику партий (длительность, режим, итог), чтобы улучшать баланс. Отключается в настройках.</li>
+        <li>Кнопка «Отзыв» в меню и в верхней строке: пишите замечания и идеи прямо из игры.</li>
         <li>Кампания из 10 миссий с сюжетом, хроникой после побед и звёздами. Первая миссия обучает игре без длинных текстов.</li>
         <li>Новое главное меню и настройки: кампания, быстрая игра, игра с другом, награды, музыка.</li>
         <li>Новая раса: дракониды, со своими войсками, героями и городом.</li>
@@ -532,6 +538,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <button class="race" type="button" id="s-hnt"></button>
       <button class="race" type="button" id="s-thm"></button>
       <button class="race" type="button" id="s-fs" hidden></button>
+      <button class="race" type="button" id="s-stat"></button>
       <button class="race" type="button" id="s-reset"><strong>Сбросить прогресс кампании</strong><span>Миссии снова закроются, кроме первой.</span></button>
     </div>
   </div>
@@ -559,7 +566,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 <div class="overlay" id="obj" hidden>
   <div class="sheet">
     <div class="xrow"><h2>Быстрая игра</h2><button class="linkbtn" id="obj-menu" type="button">В меню</button></div>
-    <p>Выберите цель партии. Затем выберете число игроков и расу.</p>
+    <p>Выберите цель партии. Затем выберите число игроков и расу.</p>
     <div class="races">
       <button class="race" type="button" data-obj="kill">
         <strong>Уничтожение</strong>
@@ -658,6 +665,17 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         <span class="stats">Железо ×1,3 · Всадники ×1,15 · Атака ×1,08 · Оборона ×1,1 · Золото ×0,9</span>
       </button>
     </div>
+  </div>
+</div>
+
+<div class="overlay" id="fb" hidden>
+  <div class="sheet">
+    <div class="xrow"><h2>Отзыв</h2><button class="btn sm" id="fb-close" type="button">Закрыть</button></div>
+    <p>Что понравилось, что мешает, где непонятно или слишком сложно, какие есть идеи. Пишите как есть, любая мелочь пригодится.</p>
+    <textarea id="fb-text" rows="6" maxlength="1500" placeholder="Например: на миссии «Когти» не успеваю отбиться от второй волны"></textarea>
+    <p class="fb-info" id="fb-info"></p>
+    <button class="btn wide primary" id="fb-send" type="button">Отправить</button>
+    <p class="fb-info">Откроется Google Форма с вашим текстом, там нажмите «Отправить».</p>
   </div>
 </div>
 
@@ -2242,7 +2260,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '6.3';
+var NEWS_VER = '6.4';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -4144,6 +4162,89 @@ $('musb').addEventListener('click', function () { mus.on = !mus.on; pref('mz3-mu
 $('snd').addEventListener('click', function () { ui.sound = !ui.sound; pref('mz3-snd', ui.sound ? '1' : '0'); renderTools(); snd('tick'); });
 $('achb').addEventListener('click', function () { renderAch(); $('ach').hidden = false; });
 $('ach-close').addEventListener('click', function () { $('ach').hidden = true; });
+/* anonymous play stats: one row per finished or interrupted game in a Google Form */
+var ST_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScRkzWASFIBD3W40R7jS921HjpSuT29bjWvGFdWz81zrYuy_A/formResponse';
+var ST_F = { pid: 'entry.258493698', ver: 'entry.213966750', dev: 'entry.1852289374', mode: 'entry.1637523525', race: 'entry.1660616069', res: 'entry.515656611', min: 'entry.580183103' };
+function statOn() { return pref('mz3-stat') !== '0'; }
+function statPid() {
+  var id = pref('mz3-pid');
+  if (!id) { id = Math.random().toString(36).slice(2, 8); pref('mz3-pid', id); }
+  return id;
+}
+function devInfo() {
+  var d = (matchMedia('(pointer: coarse)').matches ? 'телефон' : 'ПК') + ' ' + window.innerWidth + '×' + window.innerHeight;
+  try { d += (matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? ' · приложение' : ' · браузер'; } catch (e) {}
+  return d;
+}
+function gameWhere(g) {
+  if (g.mission) return 'миссия «' + ((MISSIONS[g.mission.i] || {}).name || g.mission.id) + '»';
+  if (g.pvp || g.diffId === 'pvp') return 'игра с другом';
+  return 'быстрая: ' + ({ duel: 'дуэль', ally: 'союз', ffa: 'каждый сам за себя' }[g.mode] || g.mode) + (g.cit ? ', цитадель' : '') + ', ' + g.diffId;
+}
+var ST = { g: null, sec: 0, last: 0 };
+function mySide() { return net.role === 'guest' ? 'e' : 'p'; }
+function statSend(res) {
+  var g = ST.g, sec = ST.sec;
+  ST.sec = 0;
+  if (!g || sec < 20 || !statOn() || cheatOn()) return;
+  try {
+    var me = mySide(), d = new URLSearchParams();
+    d.append(ST_F.pid, statPid()); d.append(ST_F.ver, 'v' + NEWS_VER); d.append(ST_F.dev, devInfo());
+    d.append(ST_F.mode, gameWhere(g)); d.append(ST_F.race, (g.races[me] || {}).name || '?');
+    d.append(ST_F.res, res); d.append(ST_F.min, String(Math.round(sec / 6) / 10).replace('.', ','));
+    if (!(navigator.sendBeacon && navigator.sendBeacon(ST_URL, d)))
+      fetch(ST_URL, { method: 'POST', mode: 'no-cors', body: d, keepalive: true }).catch(function () {});
+  } catch (e) {}
+}
+function statTick() {
+  var now = Date.now(), dt = ST.last ? Math.min(30, (now - ST.last) / 1000) : 0;
+  ST.last = now;
+  var cur = (typeof G !== 'undefined' && G && ui.running) ? G : null;
+  if (ST.g && cur !== ST.g) { if (!ST.g.over) statSend('бросил'); ST.g = null; }
+  if (!cur) return;
+  if (ST.g !== cur) { ST.g = cur; ST.sec = 0; ST.done = false; }
+  if (cur.over) {
+    if (!ST.done) { ST.done = true; statSend(cur.over.winner === mySide() || friend(cur, cur.over.winner, mySide()) ? 'победа' : 'поражение'); }
+    return;
+  }
+  if (document.visibilityState === 'visible' && ui.speed > 0) ST.sec += dt;
+}
+setInterval(statTick, 2000);
+document.addEventListener('visibilitychange', function () {
+  ST.last = Date.now();
+  if (document.visibilityState === 'hidden' && ST.g && !ST.g.over) statSend('свернул');
+});
+var FB_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdePsYxUyCwQ7Ko6-6SUG3Ja2leVWyxe-ozMhFujT2ZV5dR0A/viewform?usp=pp_url';
+var FB_TEXT = 'entry.1374260967', FB_INFO = 'entry.1000739274';
+function fbInfo() {
+  var parts = ['v' + NEWS_VER], w = window.innerWidth, h = window.innerHeight;
+  parts.push((matchMedia('(pointer: coarse)').matches ? 'телефон' : 'ПК') + ' ' + w + '×' + h);
+  try { if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) parts.push('приложение'); else parts.push('браузер'); } catch (e) {}
+  try {
+    if (typeof G !== 'undefined' && G && !G.over) {
+      var where = G.mission ? 'миссия «' + ((MISSIONS[G.mission.i] || {}).name || G.mission.id) + '»' : G.diffId === 'pvp' ? 'игра с другом' : 'быстрая игра ' + G.mode + (G.cit ? ' цитадель' : '') + ' ' + G.diffId;
+      parts.push(where, G.races.p.name, mmss(G.t || 0));
+    } else parts.push('меню');
+  } catch (e) {}
+  return parts.join(' · ');
+}
+function openFb() {
+  $('fb-text').value = pref('mz3-fb') || '';
+  $('fb-info').textContent = 'К отзыву добавится: ' + fbInfo();
+  $('fb').hidden = false;
+}
+$('fbb').addEventListener('click', openFb);
+$('m-fb').addEventListener('click', openFb);
+$('fb-close').addEventListener('click', function () { $('fb').hidden = true; });
+$('fb-text').addEventListener('input', function () { pref('mz3-fb', $('fb-text').value); });
+$('fb-send').addEventListener('click', function () {
+  var t = $('fb-text').value.trim();
+  if (!t) { $('fb-text').focus(); return; }
+  var url = FB_URL + '&' + FB_TEXT + '=' + encodeURIComponent(t) + '&' + FB_INFO + '=' + encodeURIComponent(fbInfo());
+  var w = null; try { w = window.open(url, '_blank'); if (w) w.opener = null; } catch (e) {}
+  if (!w) location.href = url;
+  pref('mz3-fb', ''); $('fb-text').value = ''; $('fb').hidden = true;
+});
 (function () {
   var b = $('fsb'), de = document.documentElement, standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || navigator.standalone;
   if (!b || standalone || !(de.requestFullscreen || de.webkitRequestFullscreen)) return;
@@ -4209,6 +4310,7 @@ function renderSett() {
   $('s-thm').innerHTML = '<strong>Тема: ' + (dk ? 'тёмная' : 'светлая') + '</strong><span>Нажмите, чтобы переключить.</span>';
   var f = $('fsb'); $('s-fs').hidden = !f || f.hidden;
   $('s-fs').innerHTML = '<strong>Во весь экран</strong><span>Убирает адресную строку браузера.</span>';
+  $('s-stat').innerHTML = '<strong>Анонимная статистика: ' + (statOn() ? 'включена' : 'выключена') + '</strong><span>Сколько длилась партия, режим и итог. Без имён и личных данных, помогает с балансом.</span>';
 }
 function showStart() { document.body.classList.remove('notop'); if (window.mzUpdate) { location.reload(); return; } ui.running = false; ui.dlg = null; renderDialog(); renderTools(); hideAllMenus(); $('menu').hidden = false; renderMenu(); }
 document.querySelectorAll('[data-obj]').forEach(function (b) {
@@ -4235,6 +4337,7 @@ $('s-mus').addEventListener('click', function () { $('musb').click(); renderSett
 $('s-hnt').addEventListener('click', function () { $('hnt').click(); renderSett(); });
 $('s-thm').addEventListener('click', function () { $('thm').click(); renderSett(); });
 $('s-fs').addEventListener('click', function () { $('fsb').click(); setTimeout(renderSett, 300); });
+$('s-stat').addEventListener('click', function () { pref('mz3-stat', statOn() ? '0' : '1'); renderSett(); });
 $('s-reset').addEventListener('click', function () { if (!confirm('Сбросить прогресс кампании?')) return; try { localStorage.removeItem(CAMP_KEY); } catch (e) {} renderCamp(); renderMenu(); });
 $('o-next').addEventListener('click', function () { var i = G && G.mission ? G.mission.i : 0; ui.running = false; $('over').hidden = true; if (i + 1 < MISSIONS.length) showBrief(i + 1); else showStart(); });
 $('o-retry').addEventListener('click', function () { var i = G && G.mission ? G.mission.i : 0; $('over').hidden = true; startMission(i); });
