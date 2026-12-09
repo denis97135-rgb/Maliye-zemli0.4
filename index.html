@@ -420,7 +420,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 <div class="app">
   <div class="top">
     <h1>Малые земли</h1>
-    <span class="tools"><button class="linkbtn" id="snd" type="button">Звук</button><button class="linkbtn" id="hnt" type="button">Подсказки</button><button class="linkbtn" id="thm" type="button">Тема</button><button class="linkbtn" id="fsb" type="button" hidden>Во весь экран</button><button class="linkbtn" id="achb" type="button">Награды</button><button class="linkbtn" id="newgame" type="button">Заново</button></span>
+    <span class="tools"><button class="linkbtn" id="snd" type="button">Звук</button><button class="linkbtn" id="musb" type="button">Музыка</button><button class="linkbtn" id="hnt" type="button">Подсказки</button><button class="linkbtn" id="thm" type="button">Тема</button><button class="linkbtn" id="fsb" type="button" hidden>Во весь экран</button><button class="linkbtn" id="achb" type="button">Награды</button><button class="linkbtn" id="newgame" type="button">Заново</button></span>
   </div>
   <p class="rotate" id="rot">Лучше играть, повернув телефон горизонтально.</p>
   <div class="stick">
@@ -503,6 +503,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Фоновая музыка: тихая и ненавязчивая, у каждой расы свой лад. Когда на вашу столицу идёт полководец, звучание темнеет. Включается и выключается кнопкой «Музыка» или в настройках.</li>
         <li>Герои: по 3 на каждую расу, с лицами и своими перками. В обычной партии выбираются при найме, в кампании заданы сюжетом.</li>
         <li>Окно героя: силуэт расы, 6 слотов снаряжения (руки, шлем, нагрудник, поножи, сапоги), сумка на 4 запасных места и таблица бонусов. 24 предмета с разными эффектами. При гибели героя теряется один предмет.</li>
         <li>Новая раса: дракониды. Больше железа, всадники на виверне, свой город и крепость. Играть можно в быстрой партии, PvP и в кампании.</li>
@@ -549,6 +550,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <div class="xrow"><h2>Настройки</h2><button class="btn sm" id="sett-close" type="button">Закрыть</button></div>
     <div class="races">
       <button class="race" type="button" id="s-snd"></button>
+      <button class="race" type="button" id="s-mus"></button>
       <button class="race" type="button" id="s-hnt"></button>
       <button class="race" type="button" id="s-thm"></button>
       <button class="race" type="button" id="s-fs" hidden></button>
@@ -2214,7 +2216,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '5.6';
+var NEWS_VER = '5.7';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -3349,6 +3351,67 @@ function renderFx() {
   el.hidden = !l.length;
   el.innerHTML = l.map(function (x) { return '<span class="fxc ' + (x.bad ? 'bad' : 'good') + '">' + esc(x.n) + ' · <span class="tnum" data-t="fx:' + x.k + '"></span></span>'; }).join('');
 }
+/* ---- background music: generated on the fly (soft pads and sparse bells), nothing to download ---- */
+var MUSIC = {
+  human: { c: [[48, 55, 59, 64], [45, 52, 57, 60], [41, 52, 57, 64], [43, 50, 55, 59]], m: [72, 74, 76, 79, 81, 84] },
+  orc: { c: [[38, 45, 50, 53], [34, 46, 50, 53], [36, 48, 52, 55], [33, 45, 52, 57]], m: [62, 65, 67, 69, 72, 74] },
+  elf: { c: [[50, 57, 61, 66], [52, 59, 64, 67], [47, 59, 62, 66], [43, 55, 59, 66]], m: [74, 76, 78, 81, 83, 86] },
+  dracon: { c: [[40, 47, 52, 55], [36, 48, 52, 55], [38, 50, 54, 57], [35, 47, 54, 59]], m: [64, 65, 67, 71, 72, 76] }
+};
+var MUS_BAR = 12, MUS_VOL = 0.55;
+var mus = { on: true, master: null, send: null, next: 0, i: 0, t: 0 };
+function mf(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+function musChain(ac) {
+  var master = ac.createGain(), send = ac.createGain(), dl = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
+  master.gain.value = 0; send.gain.value = 0.5; dl.delayTime.value = 0.43; fb.gain.value = 0.42; lp.type = 'lowpass'; lp.frequency.value = 1800;
+  master.connect(ac.destination); send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(master);
+  return { master: master, send: send };
+}
+function musBell(ac, ch, t, fr) {
+  [[1, 0.035], [2, 0.012], [3.01, 0.005]].forEach(function (h) {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = fr * h[0];
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(h[1], t + 0.03); g.gain.exponentialRampToValueAtTime(0.0004, t + 3.6);
+    o.connect(g); g.connect(ch.master); g.connect(ch.send); o.start(t); o.stop(t + 3.8);
+  });
+}
+function musBar(ac, ch, t0, rid, dark, idx) {
+  var P = MUSIC[rid] || MUSIC.human, chord = P.c[idx % P.c.length];
+  chord.forEach(function (n, k) {
+    [-1, 1].forEach(function (d) {
+      var o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(), v = k === 0 ? 0.03 : 0.018;
+      o.type = k === 0 ? 'sine' : 'triangle'; o.frequency.value = mf(n); o.detune.value = d * 7;
+      f.type = 'lowpass'; f.frequency.value = dark ? 520 : 950;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 3); g.gain.setValueAtTime(v, t0 + MUS_BAR - 1); g.gain.linearRampToValueAtTime(0, t0 + MUS_BAR + 3);
+      o.connect(f); f.connect(g); g.connect(ch.master); g.connect(ch.send); o.start(t0); o.stop(t0 + MUS_BAR + 3.2);
+    });
+  });
+  if (dark) {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = mf(chord[0] - 12);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.06, t0 + 2); g.gain.setValueAtTime(0.06, t0 + MUS_BAR - 1); g.gain.linearRampToValueAtTime(0, t0 + MUS_BAR + 2);
+    o.connect(g); g.connect(ch.master); o.start(t0); o.stop(t0 + MUS_BAR + 2.2);
+  } else {
+    var n = 2 + Math.floor(Math.random() * 3);
+    for (var j = 0; j < n; j++) musBell(ac, ch, t0 + 1.5 + Math.random() * (MUS_BAR - 4), mf(P.m[Math.floor(Math.random() * P.m.length)]));
+  }
+}
+function musUpdate() {
+  var now0 = Date.now();
+  if (now0 - mus.t < 400) return;
+  mus.t = now0;
+  try {
+    var want = mus.on && G && ui.running && !G.over && !document.hidden;
+    if (!want) { if (mus.master) { mus.master.master.gain.setTargetAtTime(0, ui.ac.currentTime, 0.6); mus.next = 0; } return; }
+    if (!ui.ac) ui.ac = new (window.AudioContext || window.webkitAudioContext)();
+    var ac = ui.ac;
+    if (ac.state === 'suspended') ac.resume();
+    if (!mus.master) mus.master = musChain(ac);
+    mus.master.master.gain.setTargetAtTime(MUS_VOL, ac.currentTime, 1.5);
+    if (!mus.next || mus.next < ac.currentTime) mus.next = ac.currentTime + 0.3;
+    if (ac.currentTime + 2 > mus.next) { musBar(ac, mus.master, mus.next, G.races.p.id, G.bosses.some(function (b) { return b.side === 'p'; }), mus.i++); mus.next += MUS_BAR; }
+  } catch (e) {}
+}
 function snd(kind) {
   if (!ui.sound) return;
   try {
@@ -3400,6 +3463,7 @@ function loadSave() {
 function pref(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
 function renderTools() {
   $('snd').textContent = 'Звук'; $('snd').className = 'linkbtn' + (ui.sound ? '' : ' off');
+  $('musb').textContent = 'Музыка'; $('musb').className = 'linkbtn' + (mus.on ? '' : ' off');
   $('hnt').textContent = 'Подсказки'; $('hnt').className = 'linkbtn' + (ui.hints ? '' : ' off');
   document.querySelectorAll('[data-diff]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-diff') === ui.diff)); });
     var pd = $('play-desc');
@@ -3875,7 +3939,7 @@ function frame() {
     if (now - ui.lastSave > 5000) { ui.lastSave = now; saveGame(); }
     if (now - (ui.lastAch || 0) > 2000) { ui.lastAch = now; checkAch(); }
   }
-  renderRes(); renderArmies(); updDyn();
+  renderRes(); renderArmies(); updDyn(); musUpdate();
   if ((ui.dirty || now - ui.lastFull > 1200) && !ui.pressing && ui.running) render();
   if (G.over && !ui.shownOver) { ui.shownOver = true; showOver(); render(); }
 }
@@ -3982,6 +4046,7 @@ $('newgame').addEventListener('click', function () {
   if (net.role && !(G && G.over) && !confirm('Выйти из партии с другом? Игра для вас закончится.')) return;
   saveGame(); netClose(); showStart();
 });
+$('musb').addEventListener('click', function () { mus.on = !mus.on; pref('mz3-mus', mus.on ? '1' : '0'); mus.t = 0; renderTools(); musUpdate(); });
 $('snd').addEventListener('click', function () { ui.sound = !ui.sound; pref('mz3-snd', ui.sound ? '1' : '0'); renderTools(); snd('tick'); });
 $('achb').addEventListener('click', function () { renderAch(); $('ach').hidden = false; });
 $('ach-close').addEventListener('click', function () { $('ach').hidden = true; });
@@ -4044,6 +4109,7 @@ function startMission(i) {
 }
 function renderSett() {
   $('s-snd').innerHTML = '<strong>Звук: ' + (ui.sound ? 'включён' : 'выключен') + '</strong><span>Сигналы тревоги и звуки боя.</span>';
+  $('s-mus').innerHTML = '<strong>Музыка: ' + (mus.on ? 'включена' : 'выключена') + '</strong><span>Тихий фон во время партии, у каждой расы свой.</span>';
   $('s-hnt').innerHTML = '<strong>Подсказки: ' + (ui.hints ? 'включены' : 'выключены') + '</strong><span>Совет над картой о следующем шаге.</span>';
   var dk = document.documentElement.getAttribute('data-theme') !== 'light';
   $('s-thm').innerHTML = '<strong>Тема: ' + (dk ? 'тёмная' : 'светлая') + '</strong><span>Нажмите, чтобы переключить.</span>';
@@ -4071,6 +4137,7 @@ $('m-ach').addEventListener('click', function () { renderAch(); $('ach').hidden 
 $('m-sett').addEventListener('click', function () { renderSett(); $('sett').hidden = false; });
 $('sett-close').addEventListener('click', function () { $('sett').hidden = true; });
 $('s-snd').addEventListener('click', function () { $('snd').click(); renderSett(); });
+$('s-mus').addEventListener('click', function () { $('musb').click(); renderSett(); });
 $('s-hnt').addEventListener('click', function () { $('hnt').click(); renderSett(); });
 $('s-thm').addEventListener('click', function () { $('thm').click(); renderSett(); });
 $('s-fs').addEventListener('click', function () { $('fsb').click(); setTimeout(renderSett, 300); });
@@ -4111,7 +4178,7 @@ document.addEventListener('pointerdown', function () { ui.pressing = true; });
 document.addEventListener('pointerup', function () { setTimeout(function () { ui.pressing = false; }, 80); });
 document.addEventListener('pointercancel', function () { ui.pressing = false; });
 
-ui.sound = pref('mz3-snd') !== '0'; ui.hints = pref('mz3-hint') !== '0';
+mus.on = pref('mz3-mus') !== '0'; ui.sound = pref('mz3-snd') !== '0'; ui.hints = pref('mz3-hint') !== '0';
 ui.play = pref('mz3-play'); if (['duel', 'ally', 'ffa'].indexOf(ui.play) < 0) ui.play = 'duel';
 ui.obj = pref('mz3-obj') === 'cit' ? 'cit' : 'kill';
 $('ri-g').innerHTML = ICONS.gold; $('ri-w').innerHTML = ICONS.lumber; $('ri-i').innerHTML = ICONS.tunnel;
