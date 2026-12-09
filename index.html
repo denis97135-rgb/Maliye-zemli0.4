@@ -104,6 +104,33 @@ body.notop .top, body.notop .rotate { display: none; }
 #menub { display: none; }
 body.notop #menub { display: inline-flex; align-items: center; }
 .chron { font-style: italic; border-left: 3px solid var(--accent); padding-left: 10px; }
+.hface { display: block; border-radius: 12px; flex: none; }
+.hcard { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.hcard .hi { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hcard .hi span { color: var(--muted); font-size: 0.82rem; }
+.hcard .btn { grid-column: 1 / -1; }
+.hhead { display: flex; gap: 12px; align-items: center; }
+.hhead .hi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hhead .hi span { color: var(--muted); font-size: 0.88rem; }
+.hgrid { display: grid; grid-template-columns: 62px minmax(0, 1fr) 62px; gap: 8px; align-items: stretch; }
+.hcol { display: flex; flex-direction: column; gap: 8px; justify-content: space-between; }
+.hcol.r { justify-content: flex-start; padding-top: 52px; }
+.hsil { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; justify-content: center; min-height: 300px; }
+.hsil svg { width: 100%; height: 100%; max-height: 330px; }
+.islot { position: relative; width: 100%; aspect-ratio: 1; min-height: 56px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; font-size: 0.62rem; line-height: 1.05; text-align: center; overflow: hidden; }
+.islot svg { width: 28px; height: 28px; flex: none; }
+.islot.e { opacity: 0.55; border-style: dashed; }
+.islot.r2 { border-color: #5aa0e0; } .islot.r3 { border-color: #e0a020; }
+.islot.sel { outline: 3px solid var(--accent); outline-offset: 1px; }
+.islot.pend { border-color: #e0a020; animation: hlp 1.1s ease-in-out infinite; }
+.bagrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+.bagrow .lab { grid-column: 1 / -1; font-size: 0.82rem; color: var(--muted); }
+.iinfo { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; min-height: 64px; }
+.iinfo .btns { display: flex; gap: 8px; }
+.btab { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.btab th, .btab td { padding: 4px 6px; border-top: 1px solid var(--line); text-align: right; }
+.btab th:first-child, .btab td:first-child { text-align: left; }
+.btab th { color: var(--muted); font-weight: 600; border-top: 0; }
 .menurow { display: flex; gap: 10px; } .menurow .btn { flex: 1; }
 .brbox { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .brbox ul { margin: 0; padding-left: 18px; color: var(--muted); }
@@ -476,6 +503,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Герои: по 3 на каждую расу, с лицами и своими перками. В обычной партии выбираются при найме, в кампании заданы сюжетом.</li>
+        <li>Окно героя: силуэт расы, 6 слотов снаряжения (руки, шлем, нагрудник, поножи, сапоги), сумка на 4 запасных места и таблица бонусов. 24 предмета с разными эффектами. При гибели героя теряется один предмет.</li>
         <li>Новая раса: дракониды. Больше железа, всадники на виверне, свой город и крепость. Играть можно в быстрой партии, PvP и в кампании.</li>
         <li>Кампания выросла до 9 миссий: поход за Копьём на север. После каждой победы показывается запись из хроники.</li>
         <li>У кампании появился сюжет: Цитадель, безымянные полководцы и пропавшее Копьё Первого Света.</li>
@@ -659,6 +688,13 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
+<div class="overlay" id="hero" hidden>
+  <div class="sheet" style="max-width: 560px">
+    <div class="xrow"><h2>Герой</h2><button class="btn sm" id="hero-close" type="button">Закрыть</button></div>
+    <div id="hero-body"></div>
+  </div>
+</div>
+
 <div class="overlay" id="over" hidden>
   <div class="sheet">
     <h2 id="over-title"></h2>
@@ -746,9 +782,71 @@ var BOSS_MULT = 2.0, BOSS_SPC = 30;
 var TIER = { atk: 0.25, cost: 0.30 };
 var FORGE_UP = [null, { g: 150, w: 80, i: 120, t: 40 }, { g: 300, w: 150, i: 260, t: 65 }, { g: 520, w: 240, i: 460, t: 95 }];
 var UPM = { sp: 0.8, ar: 1, cv: 1.3 };
-/* some artifacts make a hero army march faster (-6% travel time each) */
-var ART_SPEED = { 'Рог вожака': 1, 'Перо феникса': 1, 'Кольцо бури': 1, 'Плащ странника': 1 };
-var ARTS = ['Лунный лук', 'Рог вожака', 'Печать хранителя', 'Перо феникса', 'Клинок павших королей', 'Сердце горы', 'Знамя стражей', 'Железный венец', 'Кольцо бури', 'Чаша предков', 'Плащ странника', 'Молот кургана'];
+/* ---- heroes: three per race, chosen at hire ---- */
+/* m: per-level perks. atk/city: attack bonus (general / vs cities), def: city defence while at home, loot, spd: shorter marches, save: fewer losses, ub: unit attack bonus */
+var HEROES = {
+  anselm: { race: 'human', name: 'Паладин Ансельм', title: 'Защитник', perk: 'Пока стоит в городе, оборона города +5% за уровень.', m: { def: 0.05 },
+    f: { skin: '#e3b894', hair: '#6b4a2a', hs: 'short', eye: '#3b6aa0', helm: 'crown', beard: 0, ears: 'round', bg: '#3b5a8a' } },
+  vane: { race: 'human', name: 'Капитан Вейн', title: 'Атакующий', perk: 'Атака армии +3% за уровень, всадники сильнее на 4% за уровень.', m: { atk: 0.03, ub: { cv: 0.04 } },
+    f: { skin: '#d9a77d', hair: '#2a2420', hs: 'short', eye: '#4a3a2a', helm: 'plate', beard: 1, ears: 'round', scar: 1, bg: '#7a3a3a' } },
+  liara: { race: 'human', name: 'Казначей Лиара', title: 'Хозяйственник', perk: 'Добыча с походов +5% за уровень.', m: { loot: 0.05 },
+    f: { skin: '#efc9a6', hair: '#b4452a', hs: 'long', eye: '#2f7a5a', helm: 'circlet', beard: 0, ears: 'round', bg: '#8a7a3a' } },
+  ragh: { race: 'orc', name: 'Вождь Рагх', title: 'Штурмовик', perk: 'Атака по городам +4% за уровень.', m: { city: 0.04 },
+    f: { skin: '#6f8f4a', hair: '#1a1a1a', hs: 'mohawk', eye: '#e8c040', helm: 'none', beard: 0, ears: 'orc', tusk: 1, scar: 2, bg: '#7a3a22' } },
+  urga: { race: 'orc', name: 'Шаманка Урга', title: 'Знахарка', perk: 'Армия теряет на 6% меньше воинов за уровень, атака +2%.', m: { save: 0.06, atk: 0.02 },
+    f: { skin: '#7a9a56', hair: '#5a3a2a', hs: 'long', eye: '#a0e0ff', helm: 'horns', beard: 0, ears: 'orc', tusk: 1, bg: '#5a3a6a' } },
+  fang: { race: 'orc', name: 'Следопыт Красный Клык', title: 'Разведчик', perk: 'Поход быстрее на 3%, добыча +3% за уровень.', m: { spd: 0.03, loot: 0.03 },
+    f: { skin: '#5f7f3e', hair: '#8a2a1a', hs: 'hood', eye: '#ff8a2a', helm: 'hood', beard: 0, ears: 'orc', tusk: 0, scar: 3, bg: '#3a4a2a' } },
+  liel: { race: 'elf', name: 'Хранительница Лиэль', title: 'Целительница', perk: 'Армия теряет на 8% меньше воинов за уровень.', m: { save: 0.08 },
+    f: { skin: '#f0d8bf', hair: '#e8e2c0', hs: 'long', eye: '#3fae7a', helm: 'leaf', beard: 0, ears: 'pointy', bg: '#2f7a5a' } },
+  tarion: { race: 'elf', name: 'Страж Тарион', title: 'Лучник', perk: 'Лучники сильнее на 5% за уровень, оборона города +3%.', m: { ub: { ar: 0.05 }, def: 0.03 },
+    f: { skin: '#ead0b4', hair: '#3a5a8a', hs: 'short', eye: '#5ac0e0', helm: 'hood', beard: 0, ears: 'pointy', bg: '#3a6a8a' } },
+  mirra: { race: 'elf', name: 'Друид Мирра', title: 'Следопыт', perk: 'Добыча +5% и поход быстрее на 2% за уровень.', m: { loot: 0.05, spd: 0.02 },
+    f: { skin: '#dcc6a4', hair: '#4a7a3a', hs: 'long', eye: '#c0e040', helm: 'leaf', beard: 0, ears: 'pointy', bg: '#4a7a2a' } },
+  virs: { race: 'dracon', name: 'Князь Вирс', title: 'Атакующий', perk: 'Атака +4% за уровень, всадники на виверне сильнее на 4%.', m: { atk: 0.04, ub: { cv: 0.04 } },
+    f: { skin: '#8a3a3a', hair: '#1a1014', hs: 'none', eye: '#ffc23a', helm: 'horns', beard: 0, ears: 'none', scale: 1, bg: '#4a1f2a' } },
+  seyra: { race: 'dracon', name: 'Жрица Пепла Сейра', title: 'Огненный маг', perk: 'Атака по городам +5%, метатели сильнее на 4% за уровень.', m: { city: 0.05, ub: { ar: 0.04 } },
+    f: { skin: '#6a4a8a', hair: '#e8d0a0', hs: 'long', eye: '#ff6a2a', helm: 'circlet', beard: 0, ears: 'none', scale: 1, bg: '#4a2a5a' } },
+  kaal: { race: 'dracon', name: 'Кузнец Каал', title: 'Хранитель', perk: 'Оборона города +5% и добыча +3% за уровень.', m: { def: 0.05, loot: 0.03 },
+    f: { skin: '#4a6a6a', hair: '#2a2a2a', hs: 'none', eye: '#ff9a3a', helm: 'plate', beard: 1, ears: 'none', scale: 1, bg: '#3a3a4a' } }
+};
+function heroesOf(rid) { var o = []; for (var k in HEROES) if (HEROES[k].race === rid) o.push(k); return o; }
+/* ---- equipment: six slots on the body, a bag of BAG_SIZE for spare items ---- */
+var EQ_SLOTS = ['rh', 'lh', 'hd', 'ch', 'lg', 'bt'];
+var EQ_NAME = { rh: 'Правая рука', lh: 'Левая рука', hd: 'Шлем', ch: 'Нагрудник', lg: 'Поножи', bt: 'Сапоги' };
+var BAG_SIZE = 4;
+/* fx keys: atk, city, loot, spd, def, save (fractions). r: rarity 1-3, c: colour of the icon. set: reserved for set bonuses */
+var ITEMS = {
+  blade:   { name: 'Клинок павших королей', slot: 'rh', r: 3, c: '#c9d3e6', fx: { atk: 0.08 } },
+  hammer:  { name: 'Молот кургана',         slot: 'rh', r: 2, c: '#b0a28a', fx: { city: 0.10 } },
+  bow:     { name: 'Лунный лук',            slot: 'rh', r: 2, c: '#9ad0b0', fx: { atk: 0.05, spd: 0.02 } },
+  staff:   { name: 'Посох странника',       slot: 'rh', r: 1, c: '#c8a96a', fx: { loot: 0.08 } },
+  seal:    { name: 'Печать хранителя',      slot: 'lh', r: 2, c: '#7ab0e8', fx: { def: 0.08 } },
+  banner:  { name: 'Знамя стражей',         slot: 'lh', r: 2, c: '#e07a5a', fx: { save: 0.08 } },
+  chalice: { name: 'Чаша предков',          slot: 'lh', r: 2, c: '#e8c24a', fx: { loot: 0.12 } },
+  shield:  { name: 'Щит старой гвардии',    slot: 'lh', r: 1, c: '#a0a8b8', fx: { def: 0.05, save: 0.03 } },
+  crown:   { name: 'Железный венец',        slot: 'hd', r: 3, c: '#9aa0b0', fx: { loot: 0.08, atk: 0.03 } },
+  hornhelm:{ name: 'Рогатый шлем вожака',   slot: 'hd', r: 2, c: '#c8b090', fx: { atk: 0.06 } },
+  hoodr:   { name: 'Капюшон следопыта',     slot: 'hd', r: 1, c: '#6a8a5a', fx: { spd: 0.06 } },
+  circ:    { name: 'Обруч мудрости',        slot: 'hd', r: 2, c: '#e8d27a', fx: { save: 0.05, loot: 0.04 } },
+  heart:   { name: 'Сердце горы',           slot: 'ch', r: 3, c: '#c86a5a', fx: { def: 0.06, save: 0.06 } },
+  cuirass: { name: 'Кираса легиона',        slot: 'ch', r: 2, c: '#b8bcc8', fx: { atk: 0.04, def: 0.04 } },
+  mantle:  { name: 'Мантия лесов',          slot: 'ch', r: 2, c: '#6aa070', fx: { save: 0.08 } },
+  scale:   { name: 'Драконья чешуя',        slot: 'ch', r: 3, c: '#8a4a6a', fx: { def: 0.08 } },
+  greaves: { name: 'Поножи ветра',          slot: 'lg', r: 2, c: '#8ac0d8', fx: { spd: 0.06 } },
+  cuisse:  { name: 'Набедренники воина',    slot: 'lg', r: 1, c: '#a08a6a', fx: { atk: 0.05 } },
+  belt:    { name: 'Пояс добытчика',        slot: 'lg', r: 1, c: '#c8a050', fx: { loot: 0.08 } },
+  kilt:    { name: 'Килт штурмовика',       slot: 'lg', r: 2, c: '#9a5a4a', fx: { city: 0.06 } },
+  strider: { name: 'Сапоги странника',      slot: 'bt', r: 1, c: '#a8845a', fx: { spd: 0.06 } },
+  phoenix: { name: 'Сапоги феникса',        slot: 'bt', r: 3, c: '#ff8a3a', fx: { spd: 0.06, atk: 0.02 } },
+  storm:   { name: 'Сапоги бури',           slot: 'bt', r: 2, c: '#7a8ae8', fx: { spd: 0.05, def: 0.03 } },
+  ironboot:{ name: 'Тяжёлые сапоги пехоты', slot: 'bt', r: 1, c: '#8a8d96', fx: { save: 0.04, def: 0.03 } }
+};
+var ITEM_IDS = Object.keys(ITEMS);
+/* future set bonuses: { id, name, pieces: [item ids], tiers: [{ n: pieces worn, fx: {...} }] } */
+var ITEM_SETS = [];
+var FX_NAME = { atk: 'Атака армии героя', city: 'Атака по городам', loot: 'Добыча с походов', spd: 'Скорость похода', def: 'Оборона города героя', save: 'Меньше потерь в бою' };
+function fxText(fx) { var o = []; for (var k in fx) o.push(FX_NAME[k] + ' +' + Math.round(fx[k] * 100) + '%'); return o.join(', '); }
 var BOSS_NAMES = ['Мрачный Каратель', 'Король Курганов', 'Костяной Полководец', 'Чёрный Рыцарь', 'Повелитель Бури', 'Железный Тиран'];
 var HERO = { hire: { cost: { g: 200, w: 120, i: 100 }, t: 30 }, revive: { cost: { g: 120, w: 70, i: 60 }, t: 45 }, atk: 1.15, loot: 1.15, speed: 0.85 };
 var TERR = {
@@ -843,12 +941,70 @@ function rates(g, side) {
 function capOf(g, side) { return 500 + 500 * sumB(g, side, 'store'); }
 function exRate(g, side) { var m = maxB(g, side, 'mkt'); return m > 0 ? 0.55 + 0.1 * m : 0; }
 function lairMon(l) { return l.cit ? 'Повелитель тьмы' : l.boss ? 'Страж руин' : monName(l.type, l.P0); }
-function grantArt(g, side) {
+function heroPos(h) { var o = EQ_SLOTS.slice(); for (var i = 0; i < h.bag.length; i++) o.push('i' + i); o.push('p'); return o; }
+function getAt(h, pos) { return pos === 'p' ? h.pend || null : pos.charAt(0) === 'i' ? h.bag[+pos.slice(1)] || null : h.eq[pos] || null; }
+function setAt(h, pos, v) { if (pos === 'p') h.pend = v; else if (pos.charAt(0) === 'i') h.bag[+pos.slice(1)] = v; else h.eq[pos] = v; }
+function heroItems(h) { var n = 0; heroPos(h).forEach(function (q) { if (getAt(h, q)) n++; }); return n; }
+function ownsItem(h, id) { return heroPos(h).some(function (q) { return getAt(h, q) === id; }); }
+function fitsPos(id, pos) { return EQ_SLOTS.indexOf(pos) < 0 || ITEMS[id].slot === pos; }
+function moveItem(g, side, from, to) {
   var h = g.hero[side];
-  if (!h.arts) h.arts = [];
-  var nm = ARTS[h.arts.length % ARTS.length];
-  h.arts.push(nm);
-  ev(g, side, (side === 'p' ? 'Артефакт для героя: ' : 'Герой противника получил артефакт: ') + nm + (side === 'p' ? ' (+4% к атаке и +3% к добыче героя' + (ART_SPEED[nm] ? ', армия с героем ходит на 6% быстрее' : '') + ')' : ''));
+  if (from === to || heroPos(h).indexOf(from) < 0 || heroPos(h).indexOf(to) < 0 || to === 'p') return false;
+  var a = getAt(h, from), b = getAt(h, to);
+  if (!a || !fitsPos(a, to) || (b && !fitsPos(b, from))) return false;
+  setAt(h, to, a); setAt(h, from, b || null);
+  return true;
+}
+function dropItem(g, side, pos) {
+  var h = g.hero[side];
+  if (heroPos(h).indexOf(pos) < 0 || !getAt(h, pos)) return false;
+  setAt(h, pos, null);
+  return true;
+}
+function equipScore(id) { var f = ITEMS[id].fx, s = 0; for (var k in f) s += f[k]; return s; }
+function grantArt(g, side) {
+  var h = g.hero[side], pool = ITEM_IDS.filter(function (id) { return !ownsItem(h, id); });
+  if (!pool.length) return;
+  var id = pool[Math.floor(Math.random() * pool.length)], it = ITEMS[id], where;
+  if (!h.eq[it.slot]) { h.eq[it.slot] = id; where = 'надет'; }
+  else {
+    var fb = null;
+    for (var i = 0; i < h.bag.length; i++) if (!h.bag[i]) { fb = i; break; }
+    if (fb !== null) { h.bag[fb] = id; where = 'в сумке'; }
+    else if (side !== 'p') { if (equipScore(id) > equipScore(h.eq[it.slot])) h.eq[it.slot] = id; where = 'заменил старый'; }
+    else if (!h.pend) { h.pend = id; where = 'ждёт места: сумка полна'; }
+    else where = 'потерян: нет места';
+  }
+  ev(g, side, (side === 'p' ? 'Предмет: ' : 'Герой противника получил предмет: ') + it.name + (side === 'p' ? ' (' + where + '). ' + fxText(it.fx) : ''), side === 'p' ? 'good' : '');
+}
+function loseItem(g, side) {
+  var h = g.hero[side], own = heroPos(h).filter(function (q) { return getAt(h, q); });
+  if (!own.length) return;
+  var q = own[Math.floor(Math.random() * own.length)], nm = ITEMS[getAt(h, q)].name;
+  setAt(h, q, null);
+  ev(g, side, (side === 'p' ? 'С гибелью героя утерян предмет: ' : 'Противник потерял предмет героя: ') + nm, side === 'p' ? 'bad' : '');
+}
+function heroDefOf(g, side) { var h = g.hero[side]; return HEROES[h.kind] || HEROES[heroesOf(g.races[side].id)[0]]; }
+/* everything a hero adds: his own perks (scaled by level) plus worn items */
+function heroKitParts(g, side) {
+  var h = g.hero[side], hd = heroDefOf(g, side), m = hd.m, L = h.lvl, k;
+  var a = { atk: 0, city: 0, loot: 0, spd: 0, def: 0, save: 0, ub: { sp: 0, cv: 0, ar: 0 } }, b = { atk: 0, city: 0, loot: 0, spd: 0, def: 0, save: 0, ub: { sp: 0, cv: 0, ar: 0 } };
+  for (k in m) if (k !== 'ub') a[k] += m[k] * L;
+  if (m.ub) for (k in m.ub) a.ub[k] += m.ub[k] * L;
+  var worn = {};
+  EQ_SLOTS.forEach(function (s) {
+    var id = h.eq[s]; if (!id) return;
+    var f = ITEMS[id].fx; for (k in f) b[k] += f[k];
+    var st = ITEMS[id].set; if (st) worn[st] = (worn[st] || 0) + 1;
+  });
+  ITEM_SETS.forEach(function (S) { var n = worn[S.id] || 0; S.tiers.forEach(function (t) { if (n >= t.n) for (var kk in t.fx) b[kk] += t.fx[kk]; }); });
+  return { hero: a, items: b };
+}
+function heroKit(g, side) {
+  var pt = heroKitParts(g, side), o = { atk: 0, city: 0, loot: 0, spd: 0, def: 0, save: 0, ub: { sp: 0, cv: 0, ar: 0 } }, k;
+  for (k in o) if (k !== 'ub') o[k] = pt.hero[k] + pt.items[k];
+  for (k in o.ub) o.ub[k] = pt.hero.ub[k];
+  return o;
 }
 function monName(type, P) { var m = LAIRS[type].mon; return P < 11 ? m[0] : P < 24 ? m[1] : m[2]; }
 function lootOf(l) {
@@ -868,8 +1024,8 @@ function holdGuard(g, h) {
 }
 function holdValue(h) { var x = holdLoot(h); return x.g + x.w + x.i * 1.5; }
 function heroAtkMul(g, side, def) {
-  var L = g.hero[side].lvl;
-  return (1.10 + 0.04 * L) * (1 + 0.04 * g.hero[side].arts.length) * (g.races[side].id === 'orc' && def && def.city ? 1 + 0.04 * L : 1);
+  var kt = heroKit(g, side), L = g.hero[side].lvl;
+  return (1.10 + 0.04 * L + kt.atk) * (1 + (def && def.city ? kt.city : 0));
 }
 function addXp(g, side, n) {
   var h = g.hero[side], L = 1, i;
@@ -906,9 +1062,7 @@ function startForgeUp(g, side, k) {
   return true;
 }
 function heroSpeed(g, side) {
-  var n = 0;
-  g.hero[side].arts.forEach(function (a) { if (ART_SPEED[a]) n++; });
-  return HERO.speed * Math.max(0.65, 1 - 0.06 * n);
+  return HERO.speed * Math.max(0.65, 1 - heroKit(g, side).spd);
 }
 function unitAtk(g, side, k) { return UNITS[k].atk * tierMul(g, side, k) * g.races[side].atk * ((g.races[side].ua || {})[k] || 1) * forgeMul(g, side); }
 function cm(x, y) { return BEATS[x] === y ? COUNTER_UP : BEATS[y] === x ? COUNTER_DOWN : 1; }
@@ -985,7 +1139,7 @@ function eliminate(g, victim, killer, reason) {
   g.armies.forEach(function (a) { if (a.side === victim) a.dead = true; });
   g.holds = g.holds.filter(function (h) { return h.owner !== victim; });
   g.bosses.forEach(function (b) { if (b.side === victim) b.dead = true; });
-  var hr = g.hero[victim]; hr.st = 'dead'; hr.city = null; hr.job = null;
+  var hr = g.hero[victim]; if (hr.st !== 'none' && hr.st !== 'dead') loseItem(g, victim); hr.st = 'dead'; hr.city = null; hr.job = null;
   checkOver(g, killer, reason, victim);
 }
 function checkOver(g, killer, reason, victim) {
@@ -1022,7 +1176,7 @@ function calc(g, att, def) {
     if (!n) return;
     var f = 1;
     if (dsum > 0) { f = 0; UK.forEach(function (z) { f += dShare[z] / dsum * cm(x, z); }); }
-    A += n * unitAtk(g, side, x) * hm * f;
+    A += n * unitAtk(g, side, x) * (att.hero ? 1 + heroKit(g, side).ub[x] : 1) * hm * f;
   });
   if (def.city) {
     var c = def.city;
@@ -1035,7 +1189,7 @@ function calc(g, att, def) {
     });
     D *= terrOf(g, c.cell).def;
     var hhd = g.hero[c.side];
-    if (hhd.st === 'idle' && hhd.city === c.id) D *= 1.04 + (g.races[c.side].id === 'human' ? 0.05 * hhd.lvl : 0);
+    if (hhd.st === 'idle' && hhd.city === c.id) D *= 1.04 + heroKit(g, c.side).def;
     D *= hasTech(g, c.side, 'armor') ? 1.1 : 1;
     D += 8 * Math.max(0, c.b.tower - sg) + (c.ready ? 12 * c.lvl : 6);
   } else D = def.P;
@@ -1077,62 +1231,62 @@ function addLair(g, cell, type, P) {
   g.lairs.push(l);
   return l;
 }
-function mkHero() { return { st: 'none', city: null, rest: 0, job: null, lvl: 1, xp: 0, arts: [] }; }
+function mkHero(kind) { var b = []; for (var i = 0; i < BAG_SIZE; i++) b.push(null); return { kind: kind || null, st: 'none', city: null, rest: 0, job: null, lvl: 1, xp: 0, eq: {}, bag: b, pend: null }; }
 /* ---- campaign ---- */
 var MISSIONS = [
   { id: 'tut', name: 'Первые шаги', race: 'human', foe: 'orc', mode: 'duel', diff: 'easy', goal: 'tut', tut: true,
     story: 'Малые земли остались от великого материка, расколотого Старой войной. Здесь три народа и одна заповедь: пока стоят стены, живёт и страна. Старый маршал Хэльвар ведёт вас к карте: «Сначала хозяйство, потом войско, потом поход».',
     goalText: 'Разорить логово зверей у дороги.',
     cond: ['Враг мирный и не нападает', 'Нейтральных полководцев нет', 'Подсказки подсвечивают нужные кнопки'],
-    opts: { passive: true, noBoss: true, res: { g: 500, w: 500, i: 150 }, denP: 3 }, star: { t: 'none' },
+    opts: { hero: 'anselm', passive: true, noBoss: true, res: { g: 500, w: 500, i: 150 }, denP: 3 }, star: { t: 'none' },
     win: 'Логово разорено. Маршал кивает: «Теперь вы умеете главное. Но звери пришли не сами: что-то гонит их из центра земель».' },
   { id: 'watch', name: 'Дозор на границе', race: 'human', foe: 'orc', mode: 'duel', diff: 'easy', goal: 'kill',
     story: 'Орки Грок-Хара тревожат границу, и король ждёт беды. Разведчики принесли из ущелья чёрный чешуйчатый осколок, холодный даже на солнце. Приказ короля прост: разрушить орочью столицу, пока она не собрала войско.',
     goalText: 'Разрушить столицу орков.',
     cond: ['Первый полководец придёт только через 8 минут', 'Орки играют слабо'],
-    opts: { bossFirst: 480, bossGap: 420 }, star: { t: 'time', t2: 1800, t3: 1200 },
+    opts: { hero: 'vane', bossFirst: 480, bossGap: 420 }, star: { t: 'time', t2: 1800, t3: 1200 },
     win: 'Столица орков пала. В трофеях нашли карту с кругом посреди земель и подписью «Цитадель». Орки признались: осколки им подбросили.' },
   { id: 'wolves', name: 'Ночь волков', race: 'orc', foe: 'human', mode: 'duel', diff: 'normal', goal: 'survive', survive: 900,
     story: 'Вождь орков Зуб-Гор ранен, и его народ остался без головы. Ночью из тьмы поднялись безымянные полководцы, тени павших армий Старой войны, и идут к столицам одну за другой. Кто их будит, никто не знает. Нужно дожить до рассвета.',
     goalText: 'Продержаться 15 минут.',
     cond: ['Полководцы приходят каждые 2 минуты', 'Первый через 1,5 минуты', 'Победа, если ваша столица стоит на рассвете'],
-    opts: { bossFirst: 90, bossGap: 110, res: { g: 300, w: 300, i: 80 } }, star: { t: 'cities', c2: 2, c3: 3 },
+    opts: { hero: 'urga', bossFirst: 90, bossGap: 110, res: { g: 300, w: 300, i: 80 } }, star: { t: 'cities', c2: 2, c3: 3 },
     win: 'Рассвет. Безымянные растаяли, будто их и не было. Зуб-Гор шепчет: «Они шли из центра. Там что-то проснулось».' },
   { id: 'forest', name: 'Лесной союз', race: 'elf', foe: 'human', foe2: 'orc', mode: 'ally', diff: 'easy', goal: 'kill',
     story: 'Эльфы Старого леса давно слышат шёпот из-под земли. Люди и орки, ослеплённые слухами о силе Цитадели, заключили союз и идут на лес, чтобы пройти к ней. Эльфам придётся остановить обоих: только так вести дойдут до тех, кто ещё слушает.',
     goalText: 'Разрушить столицы обоих противников.',
     cond: ['Два бота в союзе против вас', 'Вы стартуете с запасом ресурсов', 'Полководцы с 7-й минуты'],
-    opts: { res: { g: 600, w: 600, i: 150 }, bossFirst: 420 }, star: { t: 'time', t2: 2700, t3: 1900 },
+    opts: { hero: 'liel', res: { g: 600, w: 600, i: 150 }, bossFirst: 420 }, star: { t: 'time', t2: 2700, t3: 1900 },
     win: 'Союз распался. Двое пленных клянутся: в Цитадели не сила, а печать, и она трескается. Эльфы теперь знают, куда идти.' },
   { id: 'road', name: 'Дорога к Цитадели', race: 'human', foe: 'orc', mode: 'duel', diff: 'easy', goal: 'cit', cit: true,
     story: 'Тёмная Цитадель пробудилась. Говорят, под её сводами спит чешуйчатый владыка прежних веков, а ключ от его сна, Копьё Первого Света, лежит в тронном зале. Орки уже в пути. Кто первым войдёт в Цитадель, тот решит, закрыть её или открыть.',
     goalText: 'Взять штурмом Цитадель раньше орков.',
     cond: ['Цитадель слабее обычной и растёт медленнее', 'Режим без разрушения столицы'],
-    opts: { citP0: 55, citRate: 0.1 }, star: { t: 'time', t2: 2400, t3: 1500 },
+    opts: { hero: 'anselm', citP0: 55, citRate: 0.1 }, star: { t: 'time', t2: 2400, t3: 1500 },
     win: 'Знамя поднято. В зале пустой постамент и следы когтей: копьё кто-то унёс. Тень на стене не человеческая и не звериная.' },
   { id: 'dark', name: 'Тёмная Цитадель', race: 'elf', foe: 'orc', foe2: 'human', mode: 'ffa', diff: 'easy', goal: 'cit', cit: true,
     story: 'Копьё украдено, печать на последнем издыхании, а у Цитадели собрались все три народа. Каждый уверен, что он один вправе её закрыть. Это последний бой Малых земель: тот, кто ворвётся первым, получит шанс вернуть Копьё Первого Света на место.',
     goalText: 'Взять штурмом Цитадель раньше остальных.',
     cond: ['Трое игроков, каждый за себя', 'Боты играют не в полную силу, но их двое'],
-    opts: { citP0: 70, citRate: 0.12, bossFirst: 330 }, star: { t: 'time', t2: 2700, t3: 1800 },
+    opts: { hero: 'tarion', citP0: 70, citRate: 0.12, bossFirst: 330 }, star: { t: 'time', t2: 2700, t3: 1800 },
     win: 'Цитадель ваша. Копьё вернулось на место, печать запела, и тень в глубине затихла. Но чешуйчатые следы ведут дальше, за пределы Малых земель. Это уже другая история.' },
   { id: 'claws', name: 'След когтей', race: 'human', foe: 'dracon', mode: 'duel', diff: 'normal', goal: 'kill',
     story: 'Следы когтей ведут на север, в Пепельные горы. Там живут дракониды, чешуйчатый народ, о котором в Малых землях забыли за тысячу лет. Король отправил отряд за Копьём и приказал не оставлять в горах ни одной крепости.',
     goalText: 'Разрушить столицу драконидов.',
     cond: ['Дракониды богаты железом и сильны в атаке', 'Первый полководец через 6 минут'],
-    opts: { bossFirst: 360, bossGap: 300, res: { g: 350, w: 350, i: 100 } }, star: { t: 'time', t2: 2400, t3: 1600 },
+    opts: { hero: 'vane', bossFirst: 360, bossGap: 300, res: { g: 350, w: 350, i: 100 } }, star: { t: 'time', t2: 2400, t3: 1600 },
     win: 'Столица драконидов пала. В кладовых нет Копья, но есть письмо: «Мы взяли его, чтобы Цитадель не открыли глупцы». Значит, они не воры, а стражи.' },
   { id: 'ash', name: 'Пепельный перевал', race: 'orc', foe: 'dracon', mode: 'duel', diff: 'normal', goal: 'survive', survive: 960,
     story: 'Вождь Зуб-Гор решил искать драконидов сам, но у перевала его орда попала в огненную бурю. Это не буря, а гнев нейтральных полководцев, которых теперь ведёт кто-то чешуйчатый. Нужно продержаться, пока орда не соберётся в крепости.',
     goalText: 'Продержаться 16 минут.',
     cond: ['Полководцы идут часто, а дракониды бьют первыми', 'Стартовый запас ресурсов выше обычного'],
-    opts: { bossFirst: 100, bossGap: 105, res: { g: 350, w: 350, i: 120 } }, star: { t: 'cities', c2: 2, c3: 3 },
+    opts: { hero: 'ragh', bossFirst: 100, bossGap: 105, res: { g: 350, w: 350, i: 120 } }, star: { t: 'cities', c2: 2, c3: 3 },
     win: 'Буря утихла. Среди пепла стоит дракон ростом с башню. Он смотрит на орду, будто ждёт, и не нападает. Зуб-Гор опускает топор.' },
   { id: 'spear', name: 'Копьё Первого Света', race: 'elf', foe: 'dracon', foe2: 'orc', mode: 'ffa', diff: 'normal', goal: 'cit', cit: true,
     story: 'Все народы наконец у Цитадели, и каждый хочет решить её судьбу. Дракон Ашгор признаёт: он взял Копьё, чтобы оно не попало в чужие руки, и готов вернуть, но только тому, кто первым докажет, что не станет открывать Цитадель.',
     goalText: 'Первыми взять штурмом Цитадель и вернуть Копьё.',
     cond: ['Трое игроков, каждый за себя', 'Цитадель растёт быстрее, чем в миссии 6'],
-    opts: { citP0: 85, citRate: 0.14, bossFirst: 300 }, star: { t: 'time', t2: 2600, t3: 1800 },
+    opts: { hero: 'mirra', citP0: 85, citRate: 0.14, bossFirst: 300 }, star: { t: 'time', t2: 2600, t3: 1800 },
     win: 'Копьё Первого Света вонзилось в камень, и печать запела. Дракон Ашгор склонил голову: «Стража окончена. Теперь это ваши земли». Малые земли стали одним домом.' }
 ];
 var CHRON = {
@@ -1167,6 +1321,10 @@ function newGame(pr, er, diff, mode, fr, cit, mis) {
   sides.forEach(function (s) {
     g.tech[s] = { done: {}, job: null }; g.up[s] = { sp: 0, cv: 0, ar: 0 }; g.fjob[s] = null; g.res[s] = { g: 200, w: 200, i: 40 }; g.hero[s] = mkHero();
     g.aiT[s] = s === 'p' ? 1 : s === 'e' ? 2 : 2.9; g.reserve[s] = { g: 0, w: 0, i: 0 }; g.stats[s] = { loot: 0, inc: 0, killed: 0, lost: 0, trained: 0, atkW: 0, atkL: 0, defW: 0, defL: 0, lairs: 0, holds: 0, razed: 0, plund: 0, bosses: 0 };
+  });
+  sides.forEach(function (s) {
+    var list = heroesOf(g.races[s].id), pvp = diff === 'pvp';
+    g.hero[s].kind = (s === 'p' && !pvp) ? ((mis && mis.opts && mis.opts.hero) || null) : pvp && s === 'e' ? null : s === 'p' ? null : list[Math.floor(Math.random() * list.length)];
   });
   if (three) g.terrain[idx(4, 4)] = 'plain';
   var a = mkCity(g, 'p', idx(0, 4), true, true), b = mkCity(g, 'e', idx(4, 0), true, true);
@@ -1321,10 +1479,12 @@ function hireCheck(g, side, c) {
   if (!can(g.res[side], HERO.hire.cost)) return 'Не хватает ресурсов';
   return '';
 }
-function hireHero(g, side, c) {
+function hireHero(g, side, c, hid) {
   if (hireCheck(g, side, c)) return false;
+  var h = g.hero[side];
+  if (!h.kind) h.kind = hid && HEROES[hid] && HEROES[hid].race === g.races[side].id ? hid : heroesOf(g.races[side].id)[0];
   pay(g.res[side], HERO.hire.cost);
-  g.hero[side].job = { kind: 'hire', city: c.id, left: HERO.hire.t, total: HERO.hire.t };
+  h.job = { kind: 'hire', city: c.id, left: HERO.hire.t, total: HERO.hire.t };
   return true;
 }
 function reviveCheck(g, side) {
@@ -1430,7 +1590,7 @@ function sendArmy(g, side, cid, u, cell, mode, hero) {
 }
 function killArmy(g, a) {
   a.dead = true;
-  if (a.hero) { g.hero[a.side].st = 'dead'; g.hero[a.side].city = null; ev(g, a.side, (a.side === 'p' ? 'Ваш герой пал' : 'Герой противника пал')); }
+  if (a.hero) { g.hero[a.side].st = 'dead'; g.hero[a.side].city = null; loseItem(g, a.side); ev(g, a.side, (a.side === 'p' ? 'Ваш герой пал' : 'Герой противника пал')); }
 }
 function goBack(g, a, fx, fy) {
   var h = homeCity(g, a);
@@ -1472,7 +1632,7 @@ function razeCity(g, tc) {
 }
 function survive(g, a, ratio) {
   var rr = ratio;
-  if (a.hero && g.races[a.side].heal) rr = ratio + (1 - ratio) * Math.min(0.5, 0.08 * g.hero[a.side].lvl);
+  if (a.hero) { var sv = heroKit(g, a.side).save; if (sv > 0) rr = ratio + (1 - ratio) * Math.min(0.5, sv); }
   return scaleU(a.u, rr);
 }
 function arrive(g, a) {
@@ -1492,7 +1652,7 @@ function arrive(g, a) {
     a.dead = true;
     return;
   }
-  var def = targetDef(g, a.cell), r = calc(g, { side: side, u: a.u, hero: a.hero }, def), lm = a.hero ? (1.1 + 0.03 * g.hero[side].lvl) * (1 + 0.03 * g.hero[side].arts.length) : 1;
+  var def = targetDef(g, a.cell), r = calc(g, { side: side, u: a.u, hero: a.hero }, def), lm = a.hero ? (1.1 + 0.03 * g.hero[side].lvl) * (1 + heroKit(g, side).loot) : 1;
   function scaleLoot(l) { return { g: Math.round(l.g * lm), w: Math.round(l.w * lm), i: Math.round(l.i * lm) }; }
   if (ti.kind === 'lair') {
     var lair = lairAt(g, a.cell), nm = LAIRS[lair.type].name + ' (' + lairMon(lair) + ')';
@@ -2054,7 +2214,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '5.5';
+var NEWS_VER = '5.6';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2583,29 +2743,147 @@ function jobBlock(c) {
   var name = c.job.kind === 'b' ? BUILD[c.job.key].name + ', ' + c.job.to + ' ур.' : c.job.kind === 'city' ? 'Улучшение города до ' + c.job.to + ' ур.' : 'Основание города';
   return '<div class="job"><div class="jl"><span>' + esc(name) + '</span><span class="tnum" data-t="job:' + c.id + '"></span></div><div class="bar"><i data-bar="job:' + c.id + '"></i></div></div>';
 }
+function heroFace(f, sz) {
+  var sk = f.skin, dk = mixHex(sk, '#000000', 0.22), s = '<svg class="hface" viewBox="0 0 64 64" width="' + sz + '" height="' + sz + '" aria-hidden="true">';
+  s += '<rect width="64" height="64" fill="' + f.bg + '"/><rect width="64" height="64" fill="#000" opacity=".18"/><circle cx="32" cy="26" r="26" fill="#fff" opacity=".10"/>';
+  s += '<path d="M4 64q4-15 28-15t28 15z" fill="' + mixHex(f.bg, '#ffffff', 0.28) + '"/><path d="M4 64q4-15 28-15v15z" fill="#000" opacity=".16"/>';
+  if (f.hs === 'long') s += '<path d="M14 26q-3 24 8 30h20q11-6 8-30z" fill="' + f.hair + '"/>';
+  if (f.ears === 'pointy') s += '<path d="M18 32L5 22l14 4zM46 32l13-10-14 4z" fill="' + sk + '" stroke="' + dk + '" stroke-width=".6"/>';
+  else if (f.ears === 'orc') s += '<path d="M18 34L6 28l5 9zM46 34l12-6-5 9z" fill="' + sk + '" stroke="' + dk + '" stroke-width=".6"/>';
+  else if (f.ears === 'round') s += '<ellipse cx="17.5" cy="33" rx="2.6" ry="4" fill="' + sk + '"/><ellipse cx="46.5" cy="33" rx="2.6" ry="4" fill="' + sk + '"/>';
+  s += '<rect x="27" y="42" width="10" height="10" fill="' + dk + '"/>';
+  s += '<ellipse cx="32" cy="31" rx="14.5" ry="16.5" fill="' + sk + '"/><path d="M32 14.5a14.5 16.5 0 0 1 0 33z" fill="#000" opacity=".10"/>';
+  if (f.scale) { for (var r = 0; r < 4; r++) for (var q = 0; q < 4; q++) s += '<path d="M' + (21 + q * 6 + (r % 2) * 3) + ' ' + (25 + r * 6) + 'q3 3 6 0" fill="none" stroke="' + dk + '" stroke-width=".8" opacity=".7"/>'; }
+  if (f.hs === 'short') s += '<path d="M17 28q-1-16 15-16t15 16q-5-9-15-9t-15 9z" fill="' + f.hair + '"/>';
+  if (f.hs === 'long') s += '<path d="M17 30q-2-18 15-18t15 18q-3-11-15-11T17 30z" fill="' + f.hair + '"/>';
+  if (f.hs === 'mohawk') s += '<path d="M28 20q4-12 8 0v-4q-4-10-8 0z" fill="' + f.hair + '"/>';
+  if (f.hs === 'hood' || f.helm === 'hood') s += '<path d="M12 44Q6 8 32 8t20 36q-7-16-20-16T12 44z" fill="' + mixHex(f.bg, '#1a1a1a', 0.45) + '"/><path d="M32 8q20 0 20 36q-7-16-20-16z" fill="#000" opacity=".15"/>';
+  var ey = f.scale || f.ears === 'orc';
+  s += '<ellipse cx="26" cy="32" rx="3.2" ry="' + (ey ? 1.6 : 2.2) + '" fill="#fff"/><ellipse cx="38" cy="32" rx="3.2" ry="' + (ey ? 1.6 : 2.2) + '" fill="#fff"/>';
+  s += '<circle cx="26" cy="32" r="1.7" fill="' + f.eye + '"/><circle cx="38" cy="32" r="1.7" fill="' + f.eye + '"/><circle cx="26" cy="32" r=".7" fill="#111"/><circle cx="38" cy="32" r=".7" fill="#111"/>';
+  s += '<path d="M22 27q4-2.5 8 0M34 27q4-2.5 8 0" fill="none" stroke="' + (f.hair === '#e8e2c0' ? '#b8b090' : f.hair) + '" stroke-width="1.6" stroke-linecap="round"/>';
+  s += '<path d="M32 33v6q-2 1.5-3.5 0" fill="none" stroke="' + dk + '" stroke-width="1.1" stroke-linecap="round"/>';
+  s += '<path d="M27 43q5 2.5 10 0" fill="none" stroke="#5a2a22" stroke-width="1.4" stroke-linecap="round"/>';
+  if (f.beard) s += '<path d="M19 38q13 20 26 0q-1 14-13 15q-12-1-13-15z" fill="' + f.hair + '"/><path d="M27 43q5 2.5 10 0" fill="none" stroke="#5a2a22" stroke-width="1.2"/>';
+  if (f.tusk) s += '<path d="M26 44l-1-6 3 5zM38 44l1-6-3 5z" fill="#efe6d0" stroke="#8a7a5a" stroke-width=".4"/>';
+  if (f.scar === 1) s += '<path d="M24 22l5 12" stroke="#8a2a2a" stroke-width="1.5" stroke-linecap="round"/><path d="M22.5 29l5-2M25 33l4-2" stroke="#8a2a2a" stroke-width=".8"/>';
+  if (f.scar === 2) s += '<path d="M39 36l-4 5M41 39l-4 5M43 42l-4 5" stroke="#8a2a2a" stroke-width="1.3" stroke-linecap="round"/>';
+  if (f.scar === 3) s += '<path d="M20 38q6 12 18 12" fill="none" stroke="#8a2a2a" stroke-width="1.3" stroke-linecap="round"/><path d="M26 48l1.5-3M31 50l1-3" stroke="#8a2a2a" stroke-width=".8"/>';
+  if (f.helm === 'crown') s += '<path d="M19 21l3-8 5 6 5-9 5 9 5-6 3 8z" fill="#e0b84a" stroke="#8a6a1a" stroke-width=".8"/><circle cx="32" cy="17" r="1.6" fill="#d03a3a"/>';
+  if (f.helm === 'plate') s += '<path d="M17 29q0-19 15-19t15 19h-4q0-12-11-12t-11 12z" fill="#aab0be" stroke="#555a66" stroke-width=".8"/><rect x="30" y="17" width="4" height="15" fill="#aab0be" stroke="#555a66" stroke-width=".6"/>';
+  if (f.helm === 'horns') s += '<path d="M19 20Q7 18 8 6Q15 14 24 16zM45 20Q57 18 56 6Q49 14 40 16z" fill="#efe6d0" stroke="#8a7a5a" stroke-width=".8"/><path d="M18 22q14-8 28 0v-4q-14-8-28 0z" fill="#5a4a3a"/>';
+  if (f.helm === 'circlet') s += '<path d="M19 22q13-6 26 0" fill="none" stroke="#e8c24a" stroke-width="2"/><circle cx="32" cy="18.8" r="2" fill="#6ad0e8" stroke="#2a6a8a" stroke-width=".6"/>';
+  if (f.helm === 'leaf') s += '<path d="M20 22q-2-8 6-9q0 7-6 9zM44 22q2-8-6-9q0 7 6 9zM32 18q-4-7 0-10q4 3 0 10z" fill="#4aa05a" stroke="#255a30" stroke-width=".6"/>';
+  return s + '</svg>';
+}
+function heroSil(rid) {
+  var col = { human: '#7aa0d8', orc: '#c8784a', elf: '#6ac090', dracon: '#c86a8a' }[rid] || '#8a9ab0';
+  var cfg = { human: { sw: 26, hip: 19, hr: 14, gap: 3 }, orc: { sw: 38, hip: 25, hr: 17, gap: 3 }, elf: { sw: 20, hip: 14, hr: 13, gap: 3 }, dracon: { sw: 27, hip: 20, hr: 14, gap: 4 } }[rid] || { sw: 26, hip: 19, hr: 14, gap: 3 };
+  var sw = cfg.sw, hip = cfg.hip, cx = 60, s = '<svg viewBox="-8 0 128 240" aria-hidden="true"><g fill="' + col + '" fill-opacity=".16" stroke="' + col + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">';
+  function poly(a) { return '<polygon points="' + a.join(' ') + '"/>'; }
+  if (rid === 'human') s += poly([cx - sw - 4, 62, cx - sw - 16, 232, cx + sw + 16, 232, cx + sw + 4, 62]).replace('/>', ' opacity=".55"/>');
+  if (rid === 'dracon') s += poly([cx, 74, 4, 36, 22, 108]).replace('/>', ' opacity=".6"/>') + poly([cx, 74, 116, 36, 98, 108]).replace('/>', ' opacity=".6"/>') + '<path d="M' + (cx + hip - 3) + ' 128q34 4 38-26q2-14-6-22q-2 18-14 30q-8 8-18 8z" opacity=".85"/>';
+  s += '<circle cx="' + cx + '" cy="34" r="' + cfg.hr + '"/><rect x="' + (cx - 5) + '" y="46" width="10" height="12" rx="3"/>';
+  if (rid === 'elf') s += '<path d="M' + (cx - 12) + ' 32L' + (cx - 32) + ' 20L' + (cx - 14) + ' 38zM' + (cx + 12) + ' 32L' + (cx + 32) + ' 20L' + (cx + 14) + ' 38z"/>';
+  if (rid === 'dracon') s += '<path d="M' + (cx - 9) + ' 24L' + (cx - 20) + ' 6L' + (cx - 3) + ' 21zM' + (cx + 9) + ' 24L' + (cx + 20) + ' 6L' + (cx + 3) + ' 21z"/>';
+  if (rid === 'orc') s += '<path d="M' + (cx - 8) + ' 46l-3-9zM' + (cx + 8) + ' 46l3-9z"/>';
+  s += poly([cx - sw, 62, cx - 10, 56, cx + 10, 56, cx + sw, 62, cx + hip, 132, cx - hip, 132]);
+  s += poly([cx - sw, 62, cx - sw - 9, 70, cx - sw - 14, 130, cx - sw - 3, 134, cx - sw + 5, 76]);
+  s += poly([cx + sw, 62, cx + sw + 9, 70, cx + sw + 14, 130, cx + sw + 3, 134, cx + sw - 5, 76]);
+  s += poly([cx - hip, 130, cx - 2, 130, cx - 5, 226, cx - hip + 5, 226]);
+  s += poly([cx + hip, 130, cx + 2, 130, cx + 5, 226, cx + hip - 5, 226]);
+  s += '<path d="M' + (cx - hip) + ' 120H' + (cx + hip) + '" opacity=".6"/>';
+  if (rid === 'human') s += '<path d="M' + (cx + sw + 12) + ' 108V198M' + (cx + sw + 4) + ' 122h16" />';
+  if (rid === 'orc') s += '<polygon points="9,138 17,138 19,82 7,82" fill-opacity=".3"/><polygon points="5,82 1,66 5,48 12,40 20,48 24,66 20,82" fill-opacity=".3"/><path d="M1 66H-2M5 48L1 42M12 40V34M20 48l4-6M24 66h4M8 62h12M9 54h10M8 74h12" /><path d="M7 112h12" opacity=".6"/>';
+  if (rid === 'elf') s += '<path d="M' + (cx + sw + 14) + ' 70q26 56 0 112" fill="none"/><path d="M' + (cx + sw + 14) + ' 70v112" opacity=".6"/>';
+  return s + '</g></svg>';
+}
+var SLOT_GLYPH = {
+  rh: '<path d="M5 19L18 6M16 3l5 5M4 20l3-3"/>', lh: '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z"/>', hd: '<path d="M5 16a7 7 0 0 1 14 0v3H5zM9 19v-4M15 19v-4"/>',
+  ch: '<path d="M7 4l5 2 5-2 3 4-3 3v9H7v-9L4 8z"/>', lg: '<path d="M8 3h8l-1 8 1 10h-4l-1-8-1 8H7l1-10z"/>', bt: '<path d="M8 3h6v9l5 3v4H6v-5z"/>'
+};
+function glyph(slot, col, fill) { return '<svg viewBox="0 0 24 24" fill="' + (fill ? col : 'none') + '" fill-opacity=".3" stroke="' + col + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SLOT_GLYPH[slot] + '</svg>'; }
+function slotBtn(h, pos, slotName) {
+  var id = getAt(h, pos), it = id ? ITEMS[id] : null, sel = ui.hsel === pos;
+  if (!it) return '<button type="button" class="islot e' + (sel ? ' sel' : '') + '" data-pos="' + pos + '" aria-label="' + esc(slotName || 'Пусто') + '">' + (EQ_SLOTS.indexOf(pos) >= 0 ? glyph(pos, 'currentColor', false) : '') + '<span>' + esc(slotName || 'пусто') + '</span></button>';
+  return '<button type="button" class="islot r' + it.r + (sel ? ' sel' : '') + (pos === 'p' ? ' pend' : '') + '" data-pos="' + pos + '" aria-label="' + esc(it.name) + '">' + glyph(it.slot, it.c, true) + '<span>' + esc(it.name) + '</span></button>';
+}
+function renderHeroWin() {
+  var el = $('hero-body'); if (!el || !G) return;
+  var h = G.hero.p, hd = heroDefOf(G, 'p'), R = G.races.p, kt = heroKit(G, 'p'), L = h.lvl, nx = HERO_XP[L] === undefined ? null : HERO_XP[L];
+  var s = '<div class="hhead">' + heroFace(hd.f, 84) + '<div class="hi"><b style="font-family:var(--display);font-size:1.25rem">' + esc(hd.name) + '</b><span>' + esc(hd.title) + ' · ' + esc(R.name) + '</span><span>Уровень ' + L + (nx ? ' · опыт ' + h.xp + ' из ' + nx : ' · максимум') + '</span></div></div>';
+  s += '<p class="small">' + esc(hd.perk) + '</p>';
+  s += '<div class="hgrid"><div class="hcol">' + ['hd', 'ch', 'lg', 'bt'].map(function (q) { return slotBtn(h, q, EQ_NAME[q]); }).join('') + '</div><div class="hsil">' + heroSil(R.id) + '</div>' +
+    '<div class="hcol r">' + ['rh', 'lh'].map(function (q) { return slotBtn(h, q, EQ_NAME[q]); }).join('') + '</div></div>';
+  s += '<div class="bagrow"><span class="lab">Сумка (запасные предметы не действуют)</span>' + h.bag.map(function (x, i) { return slotBtn(h, 'i' + i, 'пусто'); }).join('') + (h.pend ? slotBtn(h, 'p', '') : '') + '</div>';
+  var sp = ui.hsel && getAt(h, ui.hsel) ? ITEMS[getAt(h, ui.hsel)] : null;
+  s += '<div class="iinfo">' + (sp ? '<b>' + esc(sp.name) + '</b><span class="small">' + esc(EQ_NAME[sp.slot]) + ' · ' + esc(fxText(sp.fx)) + '</span><span class="btns">' +
+    (ui.hsel.charAt(0) === 'i' || ui.hsel === 'p' ? '<button type="button" class="btn sm primary" data-hact="wear">Надеть</button>' : '<button type="button" class="btn sm" data-hact="off">В сумку</button>') +
+    '<button type="button" class="btn sm" data-hact="drop">Выбросить</button></span>'
+    : '<span class="small">Нажмите на предмет, затем на другую ячейку, чтобы переложить. Надетое действует, предметы в сумке нет.</span>') + '</div>';
+  s += heroBonusTable(L);
+  el.innerHTML = s;
+}
+function heroBonusTable(L) {
+  var pt = heroKitParts(G, 'p'), A = pt.hero, B = pt.items, rows = [], pc = function (x) { return '+' + Math.round(x * 100) + '%'; }, hd = heroDefOf(G, 'p');
+  var spH = 1 - HERO.speed * Math.max(0.65, 1 - A.spd), spT = 1 - HERO.speed * Math.max(0.65, 1 - A.spd - B.spd);
+  var lootH = (1.1 + 0.03 * L) * (1 + A.loot) - 1, lootT = (1.1 + 0.03 * L) * (1 + A.loot + B.loot) - 1;
+  rows.push(['Атака армии', 0.10 + 0.04 * L + A.atk, B.atk]);
+  rows.push(['Добыча с походов', lootH, lootT - lootH]);
+  rows.push(['Скорость похода', spH, spT - spH]);
+  rows.push(['Оборона города (герой дома)', 0.04 + A.def, B.def]);
+  if (A.city + B.city > 0) rows.push(['Атака по городам', A.city, B.city]);
+  if (A.save + B.save > 0) rows.push(['Меньше потерь в бою', A.save, B.save]);
+  var ub = hd.m.ub ? Object.keys(hd.m.ub) : [];
+  ub.forEach(function (k) { rows.push(['Сила: ' + (G.races.p.uname[k] || k).toLowerCase(), A.ub[k], 0]); });
+  return '<table class="btab"><thead><tr><th>Бонус</th><th>Герой · ур. ' + L + '</th><th>Предметы</th><th>Итого</th></tr></thead><tbody>' +
+    rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + pc(r[1]) + '</td><td>' + (r[2] > 0 ? pc(r[2]) : '—') + '</td><td><b>' + pc(r[1] + r[2]) + '</b></td></tr>'; }).join('') + '</tbody></table>';
+}
+function openHero() { ui.hsel = null; renderHeroWin(); $('hero').hidden = false; }
+function heroAct(e) {
+  var b = e.target.closest('[data-pos],[data-hact]'); if (!b || !G) return;
+  var h = G.hero.p;
+  if (b.hasAttribute('data-hact')) {
+    var a = b.getAttribute('data-hact');
+    if (a === 'drop') { dropItem(G, 'p', ui.hsel); ui.hsel = null; }
+    else if (a === 'wear') { var it = getAt(h, ui.hsel); if (it) moveItem(G, 'p', ui.hsel, ITEMS[it].slot); ui.hsel = null; }
+    else if (a === 'off') { var fb = -1; for (var i = 0; i < h.bag.length; i++) if (!h.bag[i]) { fb = i; break; } if (fb >= 0) moveItem(G, 'p', ui.hsel, 'i' + fb); ui.hsel = null; }
+  } else {
+    var pos = b.getAttribute('data-pos');
+    if (ui.hsel && ui.hsel !== pos) { if (!moveItem(G, 'p', ui.hsel, pos)) { ui.hsel = getAt(h, pos) ? pos : null; } else ui.hsel = null; }
+    else ui.hsel = ui.hsel === pos ? null : getAt(h, pos) ? pos : null;
+  }
+  renderHeroWin();
+}
 function heroBlock(c) {
-  var hr = G.hero.p, R = G.races.p, L = hr.lvl, h = '<div class="cat">Герой · ' + R.hero + '</div>';
+  var hr = G.hero.p, R = G.races.p, L = hr.lvl, h = '<div class="cat">Герой · ' + R.hero + '</div>', hd = hr.kind ? HEROES[hr.kind] : null, kt = heroKit(G, 'p');
   var nx = HERO_XP[L] === undefined ? null : HERO_XP[L];
-  var skill = R.id === 'human' ? 'Паладин: пока он стоит в городе, оборона города +' + Math.round(4 + 5 * L) + '%.' : R.id === 'dracon' ? 'Драконий князь: ведёт армию в бой и растёт с каждым походом.' : 'Вождь: в атаке на вражеские города бьёт сильнее (+' + Math.round(4 * L) + '%).';
-  var perks = '<span class="ds">Уровень ' + L + (nx ? ' · опыт ' + hr.xp + ' из ' + nx : ' · максимум') + '. В походе: атака +' + Math.round(((1.10 + 0.04 * L) * (1 + 0.04 * hr.arts.length) - 1) * 100) + '%, добыча +' + Math.round(((1.1 + 0.03 * L) * (1 + 0.03 * hr.arts.length) - 1) * 100) + '%, идёт на ' + Math.round((1 - heroSpeed(G, 'p')) * 100) + '% быстрее. ' + skill + ' Опыт даёт в основном борьба с противником, нейтралы дают совсем немного.' + (hr.arts.length ? ' Артефакты (' + hr.arts.length + '): ' + hr.arts.map(function (a) { return a + (ART_SPEED[a] ? ' (скорость)' : ''); }).join(', ') + '.' : ' Артефакты падают с полководцев и стражей руин.') + ' Если армия с героем проиграет, герой падает и воскресает только в столице.</span>';
+  var head = hd ? '<div class="hhead">' + heroFace(hd.f, 52) + '<div class="hi"><b>' + esc(hd.name) + '</b><span>' + esc(hd.title) + ' · уровень ' + L + (nx ? ' · опыт ' + hr.xp + ' из ' + nx : ' · максимум') + '</span></div></div>' : '';
+  var perks = '<span class="ds">' + (hd ? esc(hd.perk) + ' ' : '') + 'В походе: атака +' + Math.round((heroAtkMul(G, 'p', null) - 1) * 100) + '%, добыча +' + Math.round(((1.1 + 0.03 * L) * (1 + kt.loot) - 1) * 100) + '%, идёт на ' + Math.round((1 - heroSpeed(G, 'p')) * 100) + '% быстрее. Опыт даёт в основном борьба с противником. Если армия с героем проиграет, герой падает, теряет предмет и воскресает только в столице.</span>';
+  var bag = hr.st !== 'none' ? '<button type="button" class="btn sm" data-act="heroui" style="margin-top:6px">Снаряжение · ' + heroItems(hr) + ' из ' + (EQ_SLOTS.length + hr.bag.length) + (hr.pend ? ' · есть находка' : '') + '</button>' : '';
   if (hr.job) {
-    h += '<div class="job"><div class="jl"><span>' + (hr.job.kind === 'hire' ? 'Герой собирается' : 'Герой воскресает') + '</span><span class="tnum" data-t="hero:0"></span></div><div class="bar"><i data-bar="hero:0"></i></div></div>';
+    h += head + '<div class="job"><div class="jl"><span>' + (hr.job.kind === 'hire' ? 'Герой собирается' : 'Герой воскресает') + '</span><span class="tnum" data-t="hero:0"></span></div><div class="bar"><i data-bar="hero:0"></i></div></div>';
   } else if (hr.st === 'none') {
-    var why = hireCheck(G, 'p', c);
-    h += '<div class="brow"><span><span class="nm">Нанять героя</span></span><button type="button" class="btn sm primary" data-act="hire"' + (why === 'Не хватает ресурсов' ? ' data-need="' + needAttr(HERO.hire.cost) + '"' : why ? ' disabled' : '') + '>Нанять · ' + HERO.hire.t + ' с</button>' +
-      perks + '<span class="cost">' + costChips(HERO.hire.cost) + '</span>' + (why && why !== 'Не хватает ресурсов' ? '<span class="rs">' + why + '</span>' : '') + '</div>';
+    var why = hireCheck(G, 'p', c), ids = hr.kind ? [hr.kind] : heroesOf(R.id);
+    ids.forEach(function (id) {
+      var x = HEROES[id];
+      h += '<div class="hcard">' + heroFace(x.f, 56) + '<div class="hi"><b>' + esc(x.name) + '</b><span>' + esc(x.title) + '. ' + esc(x.perk) + '</span></div>' +
+        '<button type="button" class="btn sm primary" data-act="hire" data-h="' + id + '"' + (why === 'Не хватает ресурсов' ? ' data-need="' + needAttr(HERO.hire.cost) + '"' : why ? ' disabled' : '') + '>Нанять · ' + HERO.hire.t + ' с</button></div>';
+    });
+    h += '<div class="brow"><span class="cost">' + costChips(HERO.hire.cost) + '</span>' + (why && why !== 'Не хватает ресурсов' ? '<span class="rs">' + why + '</span>' : '') + '</div>';
   } else if (hr.st === 'dead') {
     var w2 = reviveCheck(G, 'p'), cap = capitalOf(G, 'p'), rc = reviveCost(G, 'p');
-    h += '<div class="brow"><span><span class="nm">Герой пал</span></span><button type="button" class="btn sm primary" data-act="revive"' + (w2 === 'Не хватает ресурсов' ? ' data-need="' + needAttr(rc) + '"' : w2 ? ' disabled' : '') + '>Воскресить · ' + HERO.revive.t + ' с</button>' +
-      '<span class="ds">Воскрешение только в столице' + (cap ? ' (' + esc(cap.name) + ')' : '') + '. Уровень и опыт сохраняются.</span><span class="cost">' + costChips(rc) + '</span>' + (w2 && w2 !== 'Не хватает ресурсов' ? '<span class="rs">' + w2 + '</span>' : '') + '</div>';
+    h += head + '<div class="brow"><span><span class="nm">Герой пал</span></span><button type="button" class="btn sm primary" data-act="revive"' + (w2 === 'Не хватает ресурсов' ? ' data-need="' + needAttr(rc) + '"' : w2 ? ' disabled' : '') + '>Воскресить · ' + HERO.revive.t + ' с</button>' +
+      '<span class="ds">Воскрешение только в столице' + (cap ? ' (' + esc(cap.name) + ')' : '') + '. Уровень и опыт сохраняются.</span><span class="cost">' + costChips(rc) + '</span>' + (w2 && w2 !== 'Не хватает ресурсов' ? '<span class="rs">' + w2 + '</span>' : '') + '</div>' + bag;
   } else if (hr.st === 'army') {
-    h += '<p class="small">Герой (ур. ' + L + ') в походе вместе с армией.</p>';
+    h += head + '<p class="small">Герой в походе вместе с армией.</p>' + bag;
   } else {
     var hc = cityById(G, hr.city);
-    h += '<p class="small">Герой в городе ' + (hc ? esc(hc.name) : '') + (hr.rest > 0 ? ' · отдыхает ' + secs(hr.rest) : ' · готов к походу') + '.</p>' + perks;
+    h += head + '<p class="small">Герой в городе ' + (hc ? esc(hc.name) : '') + (hr.rest > 0 ? ' · отдыхает ' + secs(hr.rest) : ' · готов к походу') + '.</p>' + perks + bag;
   }
   return h;
 }
+
 function tabCity(c) {
   var h = '<p class="small">Оборона ' + fmt1(calc(G, { side: 'e', u: emptyU(), hero: false }, { city: c }).d) + ' · зданий ' + usedSlots(c) + ' из ' + slotsOf(c) + (c.shield > 0 ? ' · защита от грабежа ' + secs(c.shield) : '') + '</p>';
   h += jobBlock(c);
@@ -2982,7 +3260,7 @@ function renderMarket() {
   $('market-body').innerHTML = h;
 }
 function render() {
-  renderRes(); renderLegend(); renderBoard(); renderPanel(); renderDialog(); renderMarches(); renderLog(); renderHint(); renderFx(); updDyn();
+  renderRes(); renderLegend(); renderBoard(); renderPanel(); renderDialog(); renderMarches(); renderLog(); renderHint(); renderFx(); updDyn(); if (!$('hero').hidden) renderHeroWin();
   ui.dirty = false; ui.lastFull = Date.now();
 }
 
@@ -3109,6 +3387,13 @@ function loadSave() {
     d.g.up = d.g.up || {}; d.g.fjob = d.g.fjob || {};
     d.g.sides.forEach(function (s) { d.g.up[s] = d.g.up[s] || { sp: 0, cv: 0, ar: 0 }; if (d.g.fjob[s] === undefined) d.g.fjob[s] = null; });
     d.g.holds.forEach(function (h) { holdB(h); if (h.job === undefined) h.job = null; });
+    d.g.sides.forEach(function (s) {
+      var h = d.g.hero[s];
+      if (!h.eq) { h.eq = {}; h.bag = []; delete h.arts; }
+      while (h.bag.length < BAG_SIZE) h.bag.push(null);
+      if (h.pend === undefined) h.pend = null;
+      if (!h.kind && !(s === 'p' && h.st === 'none')) h.kind = heroesOf(d.g.races[s].id)[0];
+    });
     return d;
   } catch (e) { return null; }
 }
@@ -3134,8 +3419,8 @@ var ACH = [
   { id: 'raze', n: 'Разрушитель', d: 'Разрушьте вражеский город', t: function () { return !!ui.flags.raze; } },
   { id: 'hero3', n: 'Закалённый герой', d: 'Герой 3 уровня', t: function () { return G.hero.p.lvl >= 3; } },
   { id: 'hero5', n: 'Легенда', d: 'Герой 5 уровня', t: function () { return G.hero.p.lvl >= 5; } },
-  { id: 'art1', n: 'Первый артефакт', d: 'Получите артефакт', t: function () { return G.hero.p.arts.length >= 1; } },
-  { id: 'art4', n: 'Коллекционер', d: 'Соберите 4 артефакта', t: function () { return G.hero.p.arts.length >= 4; } },
+  { id: 'art1', n: 'Первый артефакт', d: 'Получите артефакт', t: function () { return heroItems(G.hero.p) >= 1; } },
+  { id: 'art4', n: 'Коллекционер', d: 'Соберите 4 артефакта', t: function () { return heroItems(G.hero.p) >= 4; } },
   { id: 'boss', n: 'Щит королевства', d: 'Отбейте нейтрального полководца', t: function () { return !!ui.flags.boss; } },
   { id: 'hbuild', n: 'Укреплённый рубеж', d: 'Постройте стену или башню во владении', t: function () { return !!ui.flags.hbuild; } },
   { id: 'ally3', n: 'Один против двоих', d: 'Победите союз двух ботов', t: function () { return !!G.over && G.over.winner === 'p' && G.mode === 'ally'; } },
@@ -3175,9 +3460,10 @@ function renderAch() {
 var net = { role: null, peer: null, conn: null, lastSnap: 0, evq: [], needTerrain: true, away: false, lastIn: 0, lastPing: 0, inTick: false, inGame: false, lost: false, closing: false, hostId: '', race: '', hostRace: '' };
 var PEER_SRC = ['peerjs.min.js', 'https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.4.7/dist/peerjs.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.4.7/peerjs.min.js'];
 var NETFN = {
+  moveItem: ['g', 's', 'v', 'v'], dropItem: ['g', 's', 'v'],
   startBuild: ['g', 'c', 'v', 'v'], demolish: ['g', 'c', 'v'], startCityUp: ['g', 'c'], enqueue: ['g', 'c', 'v', 'v'],
   startTech: ['g', 's', 'v'], startForgeUp: ['g', 's', 'v'], startHoldBuild: ['g', 's', 'h', 'v'], withdrawHold: ['g', 's', 'h', 'v', 'cid'],
-  foundCity: ['g', 's', 'v'], exchange: ['g', 's', 'v', 'v', 'v'], hireHero: ['g', 's', 'c'], reviveHero: ['g', 's'],
+  foundCity: ['g', 's', 'v'], exchange: ['g', 's', 'v', 'v', 'v'], hireHero: ['g', 's', 'c', 'v'], reviveHero: ['g', 's'],
   sendArmy: ['g', 's', 'cid', 'v', 'v', 'v', 'v'], recall: ['g', 'a']
 };
 var NETORIG = {};
@@ -3324,7 +3610,7 @@ function enterGame(msg) {
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
   if (G.pvp) { ui.speed = G.spd === undefined ? 1 : G.spd; document.body.classList.add('pvp'); } else document.body.classList.remove('pvp');
   pushLog('n', msg, true);
-  ['start', 'modes', 'obj', 'over', 'market', 'lobby', 'join', 'menu', 'camp', 'brief', 'sett', 'ach'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; });
+  ['start', 'modes', 'obj', 'over', 'market', 'lobby', 'join', 'menu', 'camp', 'brief', 'sett', 'ach', 'hero'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; });
   render();
 }
 /* host */
@@ -3521,7 +3807,9 @@ function onPanel(e) {
   } else if (act === 'cityup' && c) {
     if (startCityUp(G, c)) pushLog('p', 'Начато улучшение города ' + c.name);
   } else if (act === 'hire' && c) {
-    if (hireHero(G, 'p', c)) pushLog('p', 'Начат набор героя: ' + G.races.p.hero);
+    if (hireHero(G, 'p', c, b.getAttribute('data-h'))) pushLog('p', 'Начат набор героя: ' + heroDefOf(G, 'p').name);
+  } else if (act === 'heroui') {
+    openHero(); return;
   } else if (act === 'revive') {
     if (reviveHero(G, 'p')) pushLog('p', 'Герой воскресает в столице');
   } else if (act === 'train' && c) {
@@ -3610,7 +3898,7 @@ function statsTable() {
     ['Полководцев отбито', function (s) { return S(s, 'bosses'); }],
     ['Добыча из походов', function (s) { return S(s, 'loot'); }],
     ['Доход городов', function (s) { return S(s, 'inc'); }],
-    ['Уровень героя / артефактов', function (s) { var h = G.hero[s]; return h.st === 'none' ? '—' : h.lvl + ' / ' + h.arts.length; }],
+    ['Уровень героя / артефактов', function (s) { var h = G.hero[s]; return h.st === 'none' ? '—' : h.lvl + ' / ' + heroItems(h); }],
     ['Технологий / улучшений войск', function (s) { var u = G.up && G.up[s] || { sp: 0, cv: 0, ar: 0 }; return Object.keys(G.tech[s].done).length + ' / ' + (u.sp + u.cv + u.ar); }]
   ];
   var h = '<table class="stt"><thead><tr><th></th>' + sides.map(function (s) { return '<th class="c-' + s + '">' + sideTitle(s) + '<br><span class="muted small" style="font-family:var(--body);font-weight:400">' + G.races[s].name.toLowerCase() + '</span></th>'; }).join('') + '</tr></thead><tbody>';
@@ -3681,6 +3969,8 @@ window.addEventListener('scroll', function () {
   var y1 = st.getBoundingClientRect().top + window.scrollY;
   window.scrollBy(0, y1 - y0);
 }, { passive: true });
+$('hero').addEventListener('click', heroAct);
+$('hero-close').addEventListener('click', function () { $('hero').hidden = true; ui.last = Date.now(); });
 $('exch').addEventListener('click', function () { if (!G) return; renderMarket(); $('market').hidden = false; });
 $('market-close').addEventListener('click', function () { $('market').hidden = true; ui.last = Date.now(); });
 $('market-body').addEventListener('click', function (e) {
@@ -3742,7 +4032,7 @@ function renderCamp() {
 function showBrief(i) {
   var m = MISSIONS[i]; ui.mis = i;
   $('br-title').textContent = (i + 1) + '. ' + m.name; $('br-story').textContent = m.story; $('br-goal').textContent = m.goalText;
-  $('br-race').textContent = RACES[m.race].name + (m.foe ? ', против: ' + [m.foe, m.foe2].filter(Boolean).map(function (x) { return RACES[x].name; }).join(' и ') : '');
+  $('br-race').textContent = HEROES[m.opts.hero].name + ' · ' + RACES[m.race].name + (m.foe ? ', против: ' + [m.foe, m.foe2].filter(Boolean).map(function (x) { return RACES[x].name; }).join(' и ') : '');
   $('br-cond').innerHTML = m.cond.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('');
   $('camp').hidden = true; $('brief').hidden = false;
 }
