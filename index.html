@@ -100,6 +100,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .tools .linkbtn.off { text-decoration: line-through; opacity: 0.65; }
 .top { flex-wrap: wrap; }
 .top h1 { white-space: nowrap; }
+body.notop .top, body.notop .rotate { display: none; }
+#menub { display: none; }
+body.notop #menub { display: inline-flex; align-items: center; }
 .menurow { display: flex; gap: 10px; } .menurow .btn { flex: 1; }
 .brbox { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .brbox ul { margin: 0; padding-left: 18px; color: var(--muted); }
@@ -404,6 +407,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       </div>
       <div class="spdnote" id="spdnote" hidden></div>
       <button class="btn sm" id="exch" type="button">Обмен</button>
+      <button class="btn sm" id="menub" type="button">Меню</button>
     </div>
     <div class="res">
       <div class="chip" id="c-g"><svg class="ri g" id="ri-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span class="v" id="v-g">0</span><span class="s" id="s-g"></span><span class="sr">золото</span></div>
@@ -471,6 +475,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>На телефоне шапка с названием уходит при первой прокрутке и больше не возвращается, поэтому карта не прыгает. Выход в меню теперь кнопка «Меню» рядом с «Обменом».</li>
         <li>Приложение само проверяет обновления на GitHub при запуске и при возвращении в него; новая версия ставится сама (во время партии, когда выйдете в меню).</li>
         <li>Экран можно держать в любой ориентации.</li>
         <li>Кампания из 6 миссий с сюжетом: обучение, оборона от полководцев, союз эльфов и два штурма Цитадели. Звёзды за скорость или сохранённые города.</li>
@@ -3238,7 +3243,7 @@ function netClose() {
   net.closing = false;
 }
 function enterGame(msg) {
-  ui.flags = {}; ui.sent = 0; ui.seen = {};
+  ui.flags = {}; ui.sent = 0; ui.seen = {}; document.body.classList.remove('notop');
   G.armies.forEach(function (a) { ui.seen[a.id] = 1; }); G.bosses.forEach(function (b) { ui.seen['b' + b.id] = 1; });
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
   if (G.pvp) { ui.speed = G.spd === undefined ? 1 : G.spd; document.body.classList.add('pvp'); } else document.body.classList.remove('pvp');
@@ -3588,6 +3593,17 @@ $('marches').addEventListener('click', function (e) {
 document.querySelectorAll('[data-speed]').forEach(function (b) {
   b.addEventListener('click', function () { var to = parseInt(b.getAttribute('data-speed'), 10); if (G && G.pvp) { netSpeedClick(to); renderRes(); return; } ui.speed = to; renderRes(); });
 });
+/* phone layout: once the title bar has scrolled away it stays hidden, so the map does not jump when scrolling back up */
+$('menub').addEventListener('click', function () { $('newgame').click(); });
+window.addEventListener('scroll', function () {
+  if (document.body.classList.contains('notop') || isWide() || !ui.running) return;
+  var tp = document.querySelector('.top'), st = document.querySelector('.stick');
+  if (!tp || !st || window.scrollY <= tp.offsetHeight + 24) return;
+  var y0 = st.getBoundingClientRect().top + window.scrollY;
+  document.body.classList.add('notop');
+  var y1 = st.getBoundingClientRect().top + window.scrollY;
+  window.scrollBy(0, y1 - y0);
+}, { passive: true });
 $('exch').addEventListener('click', function () { if (!G) return; renderMarket(); $('market').hidden = false; });
 $('market-close').addEventListener('click', function () { $('market').hidden = true; ui.last = Date.now(); });
 $('market-body').addEventListener('click', function (e) {
@@ -3667,7 +3683,7 @@ function renderSett() {
   var f = $('fsb'); $('s-fs').hidden = !f || f.hidden;
   $('s-fs').innerHTML = '<strong>Во весь экран</strong><span>Убирает адресную строку браузера.</span>';
 }
-function showStart() { if (window.mzUpdate) { location.reload(); return; } ui.running = false; ui.dlg = null; renderDialog(); renderTools(); hideAllMenus(); $('menu').hidden = false; renderMenu(); }
+function showStart() { document.body.classList.remove('notop'); if (window.mzUpdate) { location.reload(); return; } ui.running = false; ui.dlg = null; renderDialog(); renderTools(); hideAllMenus(); $('menu').hidden = false; renderMenu(); }
 document.querySelectorAll('[data-obj]').forEach(function (b) {
   b.addEventListener('click', function () { ui.obj = b.getAttribute('data-obj'); pref('mz3-obj', ui.obj); if (ui.pvpDirect) { ui.play = 'pvp'; netLoad(function () {}, function () {}); renderTools(); $('obj').hidden = true; $('start').hidden = false; return; } renderTools(); $('obj').hidden = true; $('modes').hidden = false; });
 });
