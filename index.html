@@ -131,6 +131,10 @@ body.notop #menub { display: inline-flex; align-items: center; }
 .btab th, .btab td { padding: 4px 6px; border-top: 1px solid var(--line); text-align: right; }
 .btab th:first-child, .btab td:first-child { text-align: left; }
 .btab th { color: var(--muted); font-weight: 600; border-top: 0; }
+.cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cgrid .btn { min-height: 44px; font-size: 0.85rem; }
+.cgrid .btn.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.cgrid .sec { grid-column: 1 / -1; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
 .menurow { display: flex; gap: 10px; } .menurow .btn { flex: 1; }
 .brbox { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .brbox ul { margin: 0; padding-left: 18px; color: var(--muted); }
@@ -436,6 +440,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <div class="spdnote" id="spdnote" hidden></div>
       <button class="btn sm" id="exch" type="button">Обмен</button>
       <button class="btn sm" id="menub" type="button">Меню</button>
+      <button class="btn sm" id="cheatb" type="button" hidden>Тест</button>
     </div>
     <div class="res">
       <div class="chip" id="c-g"><svg class="ri g" id="ri-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span class="v" id="v-g">0</span><span class="s" id="s-g"></span><span class="sr">золото</span></div>
@@ -687,6 +692,14 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   <div class="sheet">
     <div class="xrow"><h2>Награды</h2><button class="btn sm" id="ach-close" type="button">Закрыть</button></div>
     <div id="ach-body"></div>
+  </div>
+</div>
+
+<div class="overlay" id="cheat" hidden>
+  <div class="sheet">
+    <div class="xrow"><h2>Тестировщик</h2><button class="btn sm" id="cheat-close" type="button">Закрыть</button></div>
+    <p>Партия с читами не даёт наград и прогресса кампании.</p>
+    <div class="cgrid" id="cheat-body"></div>
   </div>
 </div>
 
@@ -1897,9 +1910,10 @@ function capDefense(g, cap) { return calc(g, { side: other(cap.side), u: emptyU(
 var BOSS_LATE = { from: 5, mul: 1.15, step: 0.13 };
 function bossLate(w) { return w >= BOSS_LATE.from ? BOSS_LATE.mul + BOSS_LATE.step * (w - BOSS_LATE.from) : 1; }
 function bossPower(g, t, side, wave) { return (29 + 0.12 * t) * (side !== 'p' ? DIFFS[g.diffId].boss : 1) * bossLate(wave || g.bossWave); }
-function spawnBosses(g) {
+function spawnBosses(g, only) {
   g.bossWave++;
   g.sides.forEach(function (side, k) {
+    if (only && only.indexOf(side) < 0) return;
     var cap = capitalOf(g, side);
     if (!cap) return;
     var cells = [];
@@ -2216,7 +2230,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '5.7';
+var NEWS_VER = '5.8';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -3412,6 +3426,63 @@ function musUpdate() {
     if (ac.currentTime + 2 > mus.next) { musBar(ac, mus.master, mus.next, G.races.p.id, G.bosses.some(function (b) { return b.side === 'p'; }), mus.i++); mus.next += MUS_BAR; }
   } catch (e) {}
 }
+/* ---- hidden tester mode: tap the title in the main menu 7 times (or press Ctrl+Shift+K) ---- */
+var CHEATS = [
+  ['sec', 'Ресурсы'],
+  ['inf', 'Безлимитные ресурсы', 1], ['res', '+1000 всего'], ['eres', '+1000 боту'],
+  ['sec', 'Бот'],
+  ['pass', 'Бот пассивный', 1], ['earmy', '+10 войск боту'], ['ekill', 'Уничтожить столицу бота'],
+  ['sec', 'Полководцы и Цитадель'],
+  ['bme', 'Полководец на меня'], ['ball', 'Полководцы на всех'], ['bfoe', 'Полководец на бота'], ['citdown', 'Цитадель −50%'],
+  ['sec', 'Игрок'],
+  ['build', 'Достроить всё сейчас'], ['army', '+10 войск мне'], ['hire', 'Герой сразу в городе'], ['item', 'Дать предмет'], ['lvl', 'Герою +1 уровень'],
+  ['sec', 'Игра'],
+  ['spd', 'Скорость 8×', 1], ['win', 'Победа'], ['lose', 'Поражение'], ['camp', 'Открыть кампанию'], ['off', 'Выключить режим']
+];
+function cheatOn() { return pref('mz3-test') === '1'; }
+function cheatShow() { var b = $('cheatb'); if (b) b.hidden = !(cheatOn() && !net.role); var m = $('m-test'); if (m) m.hidden = !cheatOn(); }
+function renderCheat() {
+  var st = { inf: G.cheatInf, pass: G.passive, spd: ui.speed === 8 };
+  $('cheat-body').innerHTML = CHEATS.map(function (c) { return c[0] === 'sec' ? '<div class="sec">' + c[1] + '</div>' : '<button type="button" class="btn' + (c[2] && st[c[0]] ? ' on' : '') + '" data-ch="' + c[0] + '">' + c[1] + '</button>'; }).join('');
+}
+function cheatDo(k) {
+  var cap = capitalOf(G, 'p'), foes = G.sides.filter(function (s) { return s !== 'p'; }), i;
+  G.cheat = true;
+  if (k === 'inf') G.cheatInf = !G.cheatInf;
+  else if (k === 'res') RES.forEach(function (r) { G.res.p[r] += 1000; });
+  else if (k === 'eres') foes.forEach(function (s) { RES.forEach(function (r) { G.res[s][r] += 1000; }); });
+  else if (k === 'pass') G.passive = !G.passive;
+  else if (k === 'earmy') foes.forEach(function (s) { var c = capitalOf(G, s); if (c) UK.forEach(function (u) { c.g[u] += 10; }); });
+  else if (k === 'ekill') foes.forEach(function (s) { if (!isDead(G, s)) { eliminate(G, s, 'p', 'cheat'); } });
+  else if (k === 'bme') spawnBosses(G, ['p']);
+  else if (k === 'ball') spawnBosses(G);
+  else if (k === 'bfoe') spawnBosses(G, foes);
+  else if (k === 'citdown') G.lairs.forEach(function (l) { if (l.cit) l.P = Math.max(5, l.P * 0.5); });
+  else if (k === 'build') {
+    G.cities.forEach(function (c) { if (c.side === 'p' && c.job) c.job.left = 0.01; if (c.side === 'p' && c.train.length) c.tl = 0.01; });
+    if (G.tech.p.job) G.tech.p.job.left = 0.01; if (G.fjob.p) G.fjob.p.left = 0.01; if (G.hero.p.job) G.hero.p.job.left = 0.01;
+  }
+  else if (k === 'army') { if (cap) UK.forEach(function (u) { cap.g[u] += 10; }); }
+  else if (k === 'hire') { var h = G.hero.p; if (cap && h.st !== 'army') { if (!h.kind) h.kind = heroesOf(G.races.p.id)[0]; h.job = null; h.st = 'idle'; h.city = cap.id; h.rest = 0; } }
+  else if (k === 'item') grantArt(G, 'p');
+  else if (k === 'lvl') addXp(G, 'p', HERO_XP[Math.min(G.hero.p.lvl, HERO_XP.length - 1)] - G.hero.p.xp + 1);
+  else if (k === 'spd') ui.speed = ui.speed === 8 ? 2 : 8;
+  else if (k === 'win') foes.forEach(function (s) { if (!isDead(G, s)) eliminate(G, s, 'p', 'cheat'); });
+  else if (k === 'lose') eliminate(G, 'p', foes[0] || 'e', 'cheat');
+  else if (k === 'camp') { try { var d = { done: {} }; MISSIONS.forEach(function (m) { d.done[m.id] = 3; }); localStorage.setItem(CAMP_KEY, JSON.stringify(d)); } catch (e) {} }
+  else if (k === 'off') { pref('mz3-test', '0'); $('cheat').hidden = true; cheatShow(); return; }
+  ui.dirty = true; render(); renderCheat();
+}
+(function () {
+  var n = 0, tm = 0;
+  document.addEventListener('click', function (e) {
+    var h = e.target.closest && e.target.closest('#menu h2');
+    if (!h) return;
+    n++; clearTimeout(tm); tm = setTimeout(function () { n = 0; }, 2500);
+    if (n >= 7) { n = 0; var on = !cheatOn(); pref('mz3-test', on ? '1' : '0'); cheatShow(); var pp = h.parentNode.querySelector('p'); if (pp) pp.textContent = on ? 'Режим тестировщика включён: кнопка «Тест» в игре.' : 'Режим тестировщика выключен.'; }
+  });
+  document.addEventListener('keydown', function (e) { if (e.ctrlKey && e.shiftKey && (e.key === 'K' || e.key === 'k')) { pref('mz3-test', cheatOn() ? '0' : '1'); cheatShow(); } });
+})();
 function snd(kind) {
   if (!ui.sound) return;
   try {
@@ -3500,7 +3571,7 @@ var ACH = [
 ];
 function achLoad() { try { return JSON.parse(pref('mz3-ach') || '{}') || {}; } catch (e) { return {}; } }
 function checkAch() {
-  if (!G || !ui.running && !G.over) return;
+  if (!G || G.cheat || !ui.running && !G.over) return;
   var have = achLoad(), got = false;
   ACH.forEach(function (a) {
     if (have[a.id]) return;
@@ -3674,8 +3745,8 @@ function enterGame(msg) {
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
   if (G.pvp) { ui.speed = G.spd === undefined ? 1 : G.spd; document.body.classList.add('pvp'); } else document.body.classList.remove('pvp');
   pushLog('n', msg, true);
-  ['start', 'modes', 'obj', 'over', 'market', 'lobby', 'join', 'menu', 'camp', 'brief', 'sett', 'ach', 'hero'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; });
-  render();
+  ['start', 'modes', 'obj', 'over', 'market', 'lobby', 'join', 'menu', 'camp', 'brief', 'sett', 'ach', 'hero', 'cheat'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; });
+  cheatShow(); render();
 }
 /* host */
 function netHost(race) {
@@ -3939,6 +4010,7 @@ function frame() {
     if (now - ui.lastSave > 5000) { ui.lastSave = now; saveGame(); }
     if (now - (ui.lastAch || 0) > 2000) { ui.lastAch = now; checkAch(); }
   }
+  if (G.cheatInf && !net.role) RES.forEach(function (r) { G.res.p[r] = 99999; });
   renderRes(); renderArmies(); updDyn(); musUpdate();
   if ((ui.dirty || now - ui.lastFull > 1200) && !ui.pressing && ui.running) render();
   if (G.over && !ui.shownOver) { ui.shownOver = true; showOver(); render(); }
@@ -3985,7 +4057,7 @@ function showOver() {
   else { t = 'Поражение'; d = three ? 'Ваша столица уничтожена: ' + SNAME[o.winner].toLowerCase() + ' победили.' : 'Противник уничтожил вашу столицу.'; }
   var ms = G.mission, mi = ms ? MISSIONS[ms.i] : null, stars = 0;
   if (mi) {
-    if (win) { t = 'Победа'; d = mi.win; stars = missionStars(G); campDone(ms.i, stars); }
+    if (win) { t = 'Победа'; d = mi.win; stars = missionStars(G); if (!G.cheat) campDone(ms.i, stars); }
     else if (o.reason === 'boss') { t = 'Поражение'; d = 'Нейтральный полководец разрушил вашу столицу. Держите больше войск, стройте стены и башни.'; }
   }
   $('o-next').hidden = !(mi && win && ms.i + 1 < MISSIONS.length);
@@ -4034,6 +4106,9 @@ window.addEventListener('scroll', function () {
   window.scrollBy(0, y1 - y0);
 }, { passive: true });
 $('hero').addEventListener('click', heroAct);
+$('cheatb').addEventListener('click', function () { if (!G || net.role) return; renderCheat(); $('cheat').hidden = false; });
+$('cheat-close').addEventListener('click', function () { $('cheat').hidden = true; ui.last = Date.now(); });
+$('cheat-body').addEventListener('click', function (e) { var b = e.target.closest('[data-ch]'); if (b && G && !net.role) cheatDo(b.getAttribute('data-ch')); });
 $('hero-close').addEventListener('click', function () { $('hero').hidden = true; ui.last = Date.now(); });
 $('exch').addEventListener('click', function () { if (!G) return; renderMarket(); $('market').hidden = false; });
 $('market-close').addEventListener('click', function () { $('market').hidden = true; ui.last = Date.now(); });
@@ -4187,6 +4262,7 @@ selectCell(ownCities(G, 'p')[0].cell);
 renderTools();
 render();
 renderMenu();
+cheatShow();
 try { var nd = $('news'), ns = nd.querySelector('summary'); if (pref('mz3-seen') !== NEWS_VER) ns.textContent = 'Что нового · есть обновления'; nd.addEventListener('toggle', function () { if (nd.open) { pref('mz3-seen', NEWS_VER); ns.textContent = 'Что нового'; } }); } catch (e) {}
 (function () {
   var m = /[#&]pvp=([\w-]+)/.exec(location.hash || '');
