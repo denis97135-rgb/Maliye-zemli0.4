@@ -471,6 +471,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Приложение само проверяет обновления на GitHub при запуске и при возвращении в него; новая версия ставится сама (во время партии, когда выйдете в меню).</li>
+        <li>Экран можно держать в любой ориентации.</li>
         <li>Кампания из 6 миссий с сюжетом: обучение, оборона от полководцев, союз эльфов и два штурма Цитадели. Звёзды за скорость или сохранённые города.</li>
         <li>Новое главное меню: кампания, быстрая игра, игра с другом, награды и настройки.</li>
         <li>Обучение без текстовых простыней: первая миссия подсвечивает нужные кнопки и ведёт по шагам.</li>
@@ -2003,7 +2005,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '5.4';
+var NEWS_VER = '5.5';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -3665,7 +3667,7 @@ function renderSett() {
   var f = $('fsb'); $('s-fs').hidden = !f || f.hidden;
   $('s-fs').innerHTML = '<strong>Во весь экран</strong><span>Убирает адресную строку браузера.</span>';
 }
-function showStart() { ui.running = false; ui.dlg = null; renderDialog(); renderTools(); hideAllMenus(); $('menu').hidden = false; renderMenu(); }
+function showStart() { if (window.mzUpdate) { location.reload(); return; } ui.running = false; ui.dlg = null; renderDialog(); renderTools(); hideAllMenus(); $('menu').hidden = false; renderMenu(); }
 document.querySelectorAll('[data-obj]').forEach(function (b) {
   b.addEventListener('click', function () { ui.obj = b.getAttribute('data-obj'); pref('mz3-obj', ui.obj); if (ui.pvpDirect) { ui.play = 'pvp'; netLoad(function () {}, function () {}); renderTools(); $('obj').hidden = true; $('start').hidden = false; return; } renderTools(); $('obj').hidden = true; $('modes').hidden = false; });
 });
@@ -3742,6 +3744,21 @@ try { var nd = $('news'), ns = nd.querySelector('summary'); if (pref('mz3-seen')
 })();
 setInterval(frame, 100);
 </script>
-<script>if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
+<script>
+if ("serviceWorker" in navigator) window.addEventListener("load", function () {
+  var had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then(function (reg) {
+    var chk = function () { try { reg.update(); } catch (e) {} };
+    chk(); setInterval(chk, 30 * 60 * 1000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) chk(); });
+  }).catch(function () {});
+  /* a new version took over: reload now if no game is running, otherwise as soon as the player returns to the menu */
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!had) { had = true; return; }
+    if (typeof ui !== "undefined" && ui.running && G && !G.over) { window.mzUpdate = true; return; }
+    location.reload();
+  });
+});
+</script>
 </body>
 </html>
