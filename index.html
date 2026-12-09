@@ -140,10 +140,17 @@ body.notop #menub { display: inline-flex; align-items: center; }
 .brbox ul { margin: 0; padding-left: 18px; color: var(--muted); }
 .cm { display: flex; gap: 12px; align-items: center; }
 /* campaign map: the whole picture with heroes; on a portrait phone only the map in the middle */
-#camp .campsheet { max-width: 1120px; gap: 10px; }
-#camp .xrow { gap: 6px 10px; flex-wrap: wrap; }
+#camp.overlay { padding: 0; background: #0b0d12; }
+#camp .campsheet { position: relative; max-width: none; width: 100%; max-height: none; min-height: 100vh; min-height: 100dvh; margin: 0; padding: 0 0 16px; gap: 12px; border: 0; border-radius: 0; background: #0b0d12; overflow: visible; }
+#camp .xrow { position: absolute; z-index: 3; top: 0; left: 0; right: 0; align-items: center; padding: calc(8px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 22px max(14px, env(safe-area-inset-left, 0px)); background: linear-gradient(rgba(8, 10, 16, 0.88), rgba(8, 10, 16, 0)); }
+#camp .xrow h2 { font-size: 1.35rem; color: #f2d27a; text-shadow: 0 1px 3px #000; }
+#camp .cprog { color: #d8cfbd; text-shadow: 0 1px 3px #000; }
+#camp.narrow .xrow { position: static; background: none; padding-bottom: 4px; }
+#camp.narrow .cmap { margin-block: auto; }
+#camp-lbox { margin: 0 max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); }
+#camp .xrow { gap: 6px 10px; flex-wrap: wrap; display: flex; }
 .cprog { margin-left: auto; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
-.cmap { position: relative; flex: none; width: 100%; max-width: calc((100vh - 150px) * 1.777); max-width: calc((100dvh - 150px) * 1.777); margin-inline: auto; aspect-ratio: 1672 / 941; overflow: hidden; border-radius: 10px; background: #1a120a; }
+.cmap { position: relative; flex: none; width: 100%; max-width: calc(100vh * 1.7768); max-width: calc(100dvh * 1.7768); margin-inline: auto; aspect-ratio: 1672 / 941; overflow: hidden; border-radius: 0; background: #1a120a; }
 .cmap img { position: absolute; left: 0; top: 0; width: 100%; height: auto; display: block; user-select: none; -webkit-user-drag: none; }
 .cmap.crop { aspect-ratio: 1060 / 750; max-width: none; }
 .cmap.crop .pin.done .nm, .cmap.small .pin.done .nm { display: none; }
@@ -163,7 +170,7 @@ body.notop #menub { display: inline-flex; align-items: center; }
 .pin .nm { margin-top: 2px; font-family: var(--display); font-weight: 700; font-size: clamp(11px, 1.15vw, 16px); color: #fff3d0; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; white-space: nowrap; }
 @keyframes pinGlow { 50% { box-shadow: 0 0 0 3px #fff0b0, 0 0 8px 2px rgba(255, 214, 110, 0.5); } }
 @media (prefers-reduced-motion: reduce) { .pin.open .c { animation: none; } }
-#camp-lbox { margin-top: 2px; }
+
 .cm > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cm .n { font-family: var(--display); font-size: 1.6rem; min-width: 1.6em; text-align: center; }
 .cm .stars { margin-left: auto; letter-spacing: 2px; color: #e0a800; white-space: nowrap; }
