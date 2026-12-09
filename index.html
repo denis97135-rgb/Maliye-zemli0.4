@@ -139,6 +139,31 @@ body.notop #menub { display: inline-flex; align-items: center; }
 .brbox { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .brbox ul { margin: 0; padding-left: 18px; color: var(--muted); }
 .cm { display: flex; gap: 12px; align-items: center; }
+/* campaign map: the whole picture with heroes; on a portrait phone only the map in the middle */
+#camp .campsheet { max-width: 1120px; gap: 10px; }
+#camp .xrow { gap: 6px 10px; flex-wrap: wrap; }
+.cprog { margin-left: auto; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.cmap { position: relative; flex: none; width: 100%; max-width: calc((100vh - 150px) * 1.777); max-width: calc((100dvh - 150px) * 1.777); margin-inline: auto; aspect-ratio: 1672 / 941; overflow: hidden; border-radius: 10px; background: #1a120a; }
+.cmap img { position: absolute; left: 0; top: 0; width: 100%; height: auto; display: block; user-select: none; -webkit-user-drag: none; }
+.cmap.crop { aspect-ratio: 1060 / 750; max-width: none; }
+.cmap.crop .pin.done .nm, .cmap.small .pin.done .nm { display: none; }
+#camp .xrow h2 { margin-right: auto; }
+#camp.narrow .cprog { order: 3; flex-basis: 100%; margin-left: 0; }
+.cmap.crop img { width: 157.736%; left: -31.132%; top: -14.667%; }
+.cpath { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pin { position: absolute; transform: translate(-50%, calc(-6px - var(--s) / 2)); display: flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 6px; cursor: pointer; --s: clamp(28px, 3.1vw, 42px); }
+.pin .c { width: var(--s); height: var(--s); border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: calc(var(--s) * 0.46); }
+.pin.done .c { background: radial-gradient(#ffe9a8, #c9932a); color: #3a2006; border: 3px solid #3a2006; box-shadow: 0 0 0 2px #f2d27a; }
+.pin.open .c { background: radial-gradient(#fff6d0, #f0b840); color: #3a2006; border: 3px solid #3a2006; box-shadow: 0 0 0 3px #fff0b0, 0 0 20px 7px rgba(255, 214, 110, 0.85); animation: pinGlow 1.6s ease-in-out infinite; }
+.pin.lock { cursor: default; }
+.pin.lock .c { background: #3a3a40; color: #9a9aa4; border: 2px solid #1a1a20; opacity: 0.85; width: calc(var(--s) * 0.8); height: calc(var(--s) * 0.8); }
+.pin.lock .c svg { width: 48%; height: 48%; }
+.pin .st { color: #ffd24a; font-size: calc(var(--s) * 0.36); letter-spacing: 1px; text-shadow: 0 1px 2px #000; line-height: 1; margin-top: 1px; }
+.pin .st i { color: #6a5a3a; font-style: normal; }
+.pin .nm { margin-top: 2px; font-family: var(--display); font-weight: 700; font-size: clamp(11px, 1.15vw, 16px); color: #fff3d0; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; white-space: nowrap; }
+@keyframes pinGlow { 50% { box-shadow: 0 0 0 3px #fff0b0, 0 0 8px 2px rgba(255, 214, 110, 0.5); } }
+@media (prefers-reduced-motion: reduce) { .pin.open .c { animation: none; } }
+#camp-lbox { margin-top: 2px; }
 .cm > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cm .n { font-family: var(--display); font-size: 1.6rem; min-width: 1.6em; text-align: center; }
 .cm .stars { margin-left: auto; letter-spacing: 2px; color: #e0a800; white-space: nowrap; }
@@ -513,6 +538,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Кампания на карте Малых земель: миссии выбираются прямо на ней, пройденный путь отмечен звёздами.</li>
         <li>Игра отправляет анонимную статистику партий (длительность, режим, итог), чтобы улучшать баланс. Отключается в настройках.</li>
         <li>Кнопка «Отзыв» в меню и в верхней строке: пишите замечания и идеи прямо из игры.</li>
         <li>Кампания из 10 миссий с сюжетом, хроникой после побед и звёздами. Первая миссия обучает игре без длинных текстов.</li>
@@ -545,16 +571,16 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 </div>
 
 <div class="overlay" id="camp" hidden>
-  <div class="sheet">
-    <div class="xrow"><h2>Кампания</h2><button class="btn sm" id="camp-close" type="button">В меню</button></div>
-    <p>Десять миссий. Следующая открывается после победы в предыдущей, звёзды даются за скорость или сохранённые города.</p>
-    <div class="races" id="camp-list"></div>
+  <div class="sheet campsheet">
+    <div class="xrow"><h2>Кампания</h2><span class="cprog" id="camp-prog"></span><button class="btn sm" id="camp-close" type="button">В меню</button></div>
+    <div class="cmap" id="camp-map"><img id="cmap-img" src="campaign-map.webp" alt="Карта Малых земель"><svg class="cpath" id="cmap-path" aria-hidden="true"></svg><div id="cmap-pins"></div></div>
+    <details id="camp-lbox"><summary>Миссии списком</summary><div class="races" id="camp-list"></div></details>
   </div>
 </div>
 
 <div class="overlay" id="brief" hidden>
   <div class="sheet">
-    <div class="xrow"><h2 id="br-title"></h2><button class="linkbtn" id="br-back" type="button">К списку</button></div>
+    <div class="xrow"><h2 id="br-title"></h2><button class="linkbtn" id="br-back" type="button">К карте</button></div>
     <p id="br-story"></p>
     <div class="brbox"><b>Цель</b><span id="br-goal"></span></div>
     <div class="brbox"><b>Раса</b><span id="br-race"></span></div>
@@ -2281,7 +2307,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '6.4';
+var NEWS_VER = '6.5';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -4301,6 +4327,34 @@ function renderCamp() {
       (st ? '<span class="stars">' + '★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st) + '</span>' : '') + '</div></button>';
   });
   $('camp-list').innerHTML = h;
+  renderCampMap();
+}
+/* mission pins on campaign-map.webp (1672×941); the portrait crop shows x 330..1390, y 110..860 */
+var CAMP_PINS = { tut: [455, 470], watch: [850, 305], wolves: [1165, 470], forest: [960, 705], road: [885, 548], dark: [790, 440], claws: [545, 258], guard: [1005, 168], ash: [1045, 262], spear: [935, 440] };
+var CAMP_CROP = { x: 330, y: 110, w: 1060, h: 750 };
+function campCrop() { return !!(window.matchMedia && window.matchMedia('(orientation: portrait) and (max-width: 700px)').matches); }
+function renderCampMap() {
+  var box = $('camp-map'); if (!box || box.hidden) return;
+  var crop = campCrop(), V = crop ? CAMP_CROP : { x: 0, y: 0, w: 1672, h: 941 }, d = campLoad(), h = '', pts = [], tot = 0, won = 0;
+  box.classList.toggle('crop', crop); $('camp').classList.toggle('narrow', crop);
+  var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  MISSIONS.forEach(function (m, i) {
+    var p = CAMP_PINS[m.id]; if (!p) return;
+    var st = d.done[m.id] || 0, open = campOpen(i), cls = st ? 'done' : open ? 'open' : 'lock';
+    tot += st; if (st) won++;
+    if (cls !== 'lock') pts.push(p);
+    var left = ((p[0] - V.x) / V.w * 100).toFixed(2), top = ((p[1] - V.y) / V.h * 100).toFixed(2);
+    h += '<button type="button" class="pin ' + cls + '" style="left:' + left + '%;top:' + top + '%"' + (cls === 'lock' ? ' disabled aria-label="Миссия ' + (i + 1) + ', закрыта"' : ' data-mis="' + i + '" aria-label="Миссия ' + (i + 1) + ': ' + esc(m.name) + '"') + '>' +
+      '<span class="c">' + (cls === 'lock' ? LOCK : (i + 1)) + '</span>' +
+      (st ? '<span class="st">' + '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i></span>' : '') +
+      (cls !== 'lock' ? '<span class="nm">' + esc(m.name) + '</span>' : '') + '</button>';
+  });
+  $('cmap-pins').innerHTML = h; box.classList.toggle('small', box.clientWidth < 900);
+  var sv = $('cmap-path');
+  sv.setAttribute('viewBox', V.x + ' ' + V.y + ' ' + V.w + ' ' + V.h); sv.setAttribute('preserveAspectRatio', 'none');
+  var dd = pts.length > 1 ? 'M' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' L') : '';
+  sv.innerHTML = dd ? '<path d="' + dd + '" fill="none" stroke="#3a1606" stroke-width="6" stroke-dasharray="2 11" stroke-linecap="round" opacity=".8" vector-effect="non-scaling-stroke"/><path d="' + dd + '" fill="none" stroke="#ffd97a" stroke-width="3" stroke-dasharray="2 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : '';
+  $('camp-prog').textContent = (crop ? '' : 'Пройдено ') + won + ' из ' + MISSIONS.length + ' · ★ ' + tot + ' из ' + MISSIONS.length * 3;
 }
 function showBrief(i) {
   var m = MISSIONS[i]; ui.mis = i;
@@ -4340,6 +4394,9 @@ $('obj-menu').addEventListener('click', function () { showStart(); });
 $('m-camp').addEventListener('click', function () { hideAllMenus(); renderCamp(); $('camp').hidden = false; });
 $('camp-close').addEventListener('click', function () { showStart(); });
 $('camp-list').addEventListener('click', function (e) { var b = e.target.closest('[data-mis]'); if (b && !b.disabled) showBrief(parseInt(b.getAttribute('data-mis'), 10)); });
+$('cmap-pins').addEventListener('click', function (e) { var b = e.target.closest('[data-mis]'); if (b && !b.disabled) showBrief(parseInt(b.getAttribute('data-mis'), 10)); });
+$('cmap-img').addEventListener('error', function () { $('camp-map').hidden = true; $('camp-lbox').open = true; });
+window.addEventListener('resize', function () { if (!$('camp').hidden) renderCampMap(); });
 $('br-back').addEventListener('click', function () { $('brief').hidden = true; renderCamp(); $('camp').hidden = false; });
 $('br-go').addEventListener('click', function () { startMission(ui.mis); });
 $('m-ach').addEventListener('click', function () { renderAch(); $('ach').hidden = false; });
