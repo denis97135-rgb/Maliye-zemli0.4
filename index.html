@@ -471,7 +471,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <li>У каждой клетки своя местность: лес даёт больше дерева, но меньше золота, горы больше железа и крепче стены, степь больше золота и быстрее всадников. Выбирайте, где основать город.</li>
       <li>Новый город первую минуту после основания нельзя атаковать, он растёт только до 2 уровня. В столице на одну клетку под здания больше.</li>
       <li>Герой растёт от боёв: больше всего опыта даёт борьба с противником, чуть-чуть нейтралы. Люди усиливают оборону города, где стоит герой, орки бьют сильнее по городам.</li>
-      <li>С полководцев и со стражей руин (боссов, они сильнее обычных логов) падают предметы для героя: какой именно, станет известно только после победы. Надетый предмет действует, предметы в сумке нет.</li>
+      <li>С отбитых полководцев и из некоторых логов (какие именно, заранее неизвестно) могут выпасть предметы для героя. Надетый предмет действует, предметы в сумке нет.</li>
       <li>В столице (с 2 уровня) можно изучать технологии: бонусы к доходам, обороне, атаке и скорости. Осадная мастерская помогает штурмовать города со стенами и башнями. Эльфы: сильные лучники, много дерева, а герой лечит часть потерь армии.</li>
       <li>Иногда случаются события: караван, урожай, засуха, бандиты, эпидемия. Башня защищает от бандитов.</li>
       <li>Во владении, которое вы захватили, можно построить стену и башню (они усиливают охрану и пропадают вместе с владением). Гарнизон владения можно вернуть в любой свой город кнопкой в его карточке.</li>
@@ -507,6 +507,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Предметы для героя могут скрываться в любом логе, пещере или руинах: заранее это не видно, а выпадают они с шансом 50% с сильных логов. Название и эффект видны только после победы.</li>
         <li>Фоновая музыка: тихая и ненавязчивая, у каждой расы свой лад. Когда на вашу столицу идёт полководец, звучание темнеет. Включается и выключается кнопкой «Музыка» или в настройках.</li>
         <li>Герои: по 3 на каждую расу, с лицами и своими перками. В обычной партии выбираются при найме, в кампании заданы сюжетом.</li>
         <li>Окно героя: силуэт расы, 6 слотов снаряжения (руки, шлем, нагрудник, поножи, сапоги), сумка на 4 запасных места и таблица бонусов. 24 предмета с разными эффектами. При гибели героя теряется один предмет.</li>
@@ -954,7 +955,7 @@ function rates(g, side) {
 }
 function capOf(g, side) { return 500 + 500 * sumB(g, side, 'store'); }
 function exRate(g, side) { var m = maxB(g, side, 'mkt'); return m > 0 ? 0.55 + 0.1 * m : 0; }
-function lairMon(l) { return l.cit ? 'Повелитель тьмы' : l.boss ? 'Страж руин' : monName(l.type, l.P0); }
+function lairMon(l) { return l.cit ? 'Повелитель тьмы' : monName(l.type, l.P0); }
 function heroPos(h) { var o = EQ_SLOTS.slice(); for (var i = 0; i < h.bag.length; i++) o.push('i' + i); o.push('p'); return o; }
 function getAt(h, pos) { return pos === 'p' ? h.pend || null : pos.charAt(0) === 'i' ? h.bag[+pos.slice(1)] || null : h.eq[pos] || null; }
 function setAt(h, pos, v) { if (pos === 'p') h.pend = v; else if (pos.charAt(0) === 'i') h.bag[+pos.slice(1)] = v; else h.eq[pos] = v; }
@@ -1677,7 +1678,7 @@ function arrive(g, a) {
       g.lairs.splice(g.lairs.indexOf(lair), 1);
       if (lair.cit) { ev(g, side, (side === 'p' ? 'Вы взяли Цитадель!' : 'Противник взял Цитадель!')); g.over = { winner: side, reason: 'citadel', side: side }; }
       if (a.hero) addXp(g, side, lair.boss ? 8 : 3);
-      if (lair.boss) grantArt(g, side);
+      if (lair.boss && Math.random() < 0.5) grantArt(g, side);
       ev(g, side, who + ' разгромила: ' + nm + '. Добыча: ' + lootText(lt));
       goBack(g, a, a.bx, a.by);
     } else {
@@ -1775,12 +1776,12 @@ function spawnLair(g) {
   var avg = avgPower(g);
   var P = (6 + g.t / 70 + 0.22 * avg) * (0.75 + Math.random() * 0.55);
   if (cell === idx(2, 2)) P *= 1.3;
-  var boss = type === 'ruins' && g.t > 200 && Math.random() < 0.35;
+  var boss = g.t > 200 && Math.random() < 0.35;
   if (boss) P *= 1.7;
   P = Math.round(P * 10) / 10;
   var nl = addLair(g, cell, type, P);
   if (boss) nl.boss = true;
-  ev(g, 'n', 'Появилось: ' + LAIRS[type].name + ' (' + lairMon(nl) + (boss ? ', босс: за победу герой получит предмет' : '') + ') на клетке ' + cellName(cell));
+  ev(g, 'n', 'Появилось: ' + LAIRS[type].name + ' (' + lairMon(nl) + '' + ') на клетке ' + cellName(cell));
 }
 function spawnHold(g) {
   if (g.holds.length >= MAX_HOLD + (g.sides.length > 2 ? 1 : 0)) return;
@@ -2229,7 +2230,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '5.9';
+var NEWS_VER = '6.0';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -3169,9 +3170,8 @@ function panelTarget(i) {
   if (hd && hd.owner === 'p') return panelOwnHold(hd);
   if (l) {
     var lt = lootOf(l);
-    h += '<div class="sel-head"><strong>' + LAIRS[l.type].name + ' ' + cellName(i) + '</strong><span>' + lairMon(l) + (l.boss ? ' · босс' : '') + ', сила ' + fmt1(l.P) + '</span></div>';
+    h += '<div class="sel-head"><strong>' + LAIRS[l.type].name + ' ' + cellName(i) + '</strong><span>' + lairMon(l) + ', сила ' + fmt1(l.P) + '</span></div>';
     if (l.cit) h += '<p class="small"><b>Цитадель тьмы.</b> Кто первым возьмёт её штурмом, тот побеждает. Гарнизон растёт каждую секунду, и каждый поражённый отряд лишь ненадолго ослабляет его.</p>'; else h += '<p>Добыча: <span class="cost" style="display:inline-flex">' + costChips(lt) + '</span></p>';
-    if (l.boss) h += '<p class="small">Босс. Победа над ним даёт герою случайный предмет.</p>';
   } else if (hd) {
     var d = HOLDS[hd.kind];
     h += '<div class="sel-head"><strong>' + d.name + ' ' + cellName(i) + '</strong><span>' + (hd.owner !== 'n' ? 'владение ' + (G.mode === 'duel' ? 'противника' : SGEN[hd.owner]) : 'нейтральное, сила ' + fmt1(hd.P)) + '</span></div>';
