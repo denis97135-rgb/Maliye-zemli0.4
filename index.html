@@ -3774,7 +3774,7 @@ function netClose() {
 }
 function enterGame(msg) {
   try { localStorage.setItem('mz3-names', JSON.stringify(NAME_AVOID)); } catch (e) {}
-  ui.flags = {}; ui.sent = 0; ui.seen = {}; document.body.classList.remove('notop');
+  ui.flags = {}; ui.sent = 0; ui.seen = {}; document.body.classList.toggle('notop', !isWide());
   G.armies.forEach(function (a) { ui.seen[a.id] = 1; }); G.bosses.forEach(function (b) { ui.seen['b' + b.id] = 1; });
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
   if (G.pvp) { ui.speed = G.spd === undefined ? 1 : G.spd; document.body.classList.add('pvp'); } else document.body.classList.remove('pvp');
@@ -4128,17 +4128,9 @@ $('marches').addEventListener('click', function (e) {
 document.querySelectorAll('[data-speed]').forEach(function (b) {
   b.addEventListener('click', function () { var to = parseInt(b.getAttribute('data-speed'), 10); if (G && G.pvp) { netSpeedClick(to); renderRes(); return; } ui.speed = to; renderRes(); });
 });
-/* phone layout: once the title bar has scrolled away it stays hidden, so the map does not jump when scrolling back up */
+/* phone layout: in a game the title bar is hidden from the start, so nothing appears or disappears while scrolling */
 $('menub').addEventListener('click', function () { $('newgame').click(); });
-window.addEventListener('scroll', function () {
-  if (document.body.classList.contains('notop') || isWide() || !ui.running) return;
-  var tp = document.querySelector('.top'), st = document.querySelector('.stick');
-  if (!tp || !st || window.scrollY <= tp.offsetHeight + 24) return;
-  var y0 = st.getBoundingClientRect().top + window.scrollY;
-  document.body.classList.add('notop');
-  var y1 = st.getBoundingClientRect().top + window.scrollY;
-  window.scrollBy(0, y1 - y0);
-}, { passive: true });
+window.addEventListener('resize', function () { if (ui.running) document.body.classList.toggle('notop', !isWide()); });
 $('hero').addEventListener('click', heroAct);
 $('cheatb').addEventListener('click', function () { if (!G || net.role) return; renderCheat(); $('cheat').hidden = false; });
 $('cheat-close').addEventListener('click', function () { $('cheat').hidden = true; ui.last = Date.now(); });
