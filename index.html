@@ -509,6 +509,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Больше названий городов: у каждой расы по 10, столицы в разных партиях и миссиях не повторяются подряд.</li>
         <li>Логова-боссы теперь с фиолетовой меткой «БОСС»: внутри герой неизвестного уровня с неизвестными бонусами армии. Показанная сила занижена, а уровень и бонус открываются после боя, победили вы или нет.</li>
         <li>Предметы для героя могут скрываться в любом логе, пещере или руинах: заранее это не видно, а выпадают они с шансом 50% с сильных логов. Название и эффект видны только после победы.</li>
         <li>Фоновая музыка: тихая и ненавязчивая, у каждой расы свой лад. Когда на вашу столицу идёт полководец, звучание темнеет. Включается и выключается кнопкой «Музыка» или в настройках.</li>
@@ -745,11 +746,11 @@ var UK = ['sp', 'cv', 'ar'];
 var BEATS = { sp: 'cv', cv: 'ar', ar: 'sp' };
 var COUNTER_UP = 1.5, COUNTER_DOWN = 0.75;
 var RACES = {
-  human: { id: 'human', name: 'Люди', atk: 1.0, def: 1.2, goldMul: 1.15, trainMul: 1.0, names: ['Эльдорн', 'Вестмарк', 'Сильвар'], uname: { sp: 'Копейщики', cv: 'Всадники', ar: 'Лучники' }, hero: 'Паладин' },
-  orc:   { id: 'orc',   name: 'Орки', atk: 1.14, def: 1.0, goldMul: 1.0, trainMul: 1.0, names: ['Грок-Хар', 'Зуб-Гор', 'Красный Клык'], uname: { sp: 'Копейщики', cv: 'Волчьи всадники', ar: 'Лучники' }, hero: 'Вождь' }
+  human: { id: 'human', name: 'Люди', atk: 1.0, def: 1.2, goldMul: 1.15, trainMul: 1.0, names: ['Эльдорн', 'Вестмарк', 'Сильвар', 'Каменный Брод', 'Белоземье', 'Горн-на-Реке', 'Златоград', 'Остмарк', 'Светлый Холм', 'Коронный Предел', 'Северный Дозор'], uname: { sp: 'Копейщики', cv: 'Всадники', ar: 'Лучники' }, hero: 'Паладин' },
+  orc:   { id: 'orc',   name: 'Орки', atk: 1.14, def: 1.0, goldMul: 1.0, trainMul: 1.0, names: ['Багровая Яма', 'Чёрный Зуб', 'Урук-Дол', 'Кровавый Брод', 'Костяной Круг', 'Рык-Гор', 'Дымная Яма', 'Железный Коготь', 'Гнилой Холм', 'Топор-Скала'], uname: { sp: 'Копейщики', cv: 'Волчьи всадники', ar: 'Лучники' }, hero: 'Вождь' }
 };
-RACES.elf = { id: 'elf', name: 'Эльфы', atk: 1.0, def: 0.95, goldMul: 0.95, woodMul: 1.25, trainMul: 1.0, ua: { ar: 1.2, cv: 0.9 }, heal: true, names: ['Лунная Гавань', 'Тихолесье', 'Сребролист'], uname: { sp: 'Стражи', cv: 'Всадники на оленях', ar: 'Лучники' }, hero: 'Хранительница' };
-RACES.dracon = { id: 'dracon', name: 'Дракониды', atk: 1.08, def: 1.1, goldMul: 0.9, ironMul: 1.3, trainMul: 1.0, ua: { cv: 1.15 }, names: ['Пепельный Утёс', 'Чешуйчатый Престол', 'Огнегнездье'], uname: { sp: 'Ящеры-копейщики', cv: 'Всадники на виверне', ar: 'Огненные метатели' }, hero: 'Драконий князь' };
+RACES.elf = { id: 'elf', name: 'Эльфы', atk: 1.0, def: 0.95, goldMul: 0.95, woodMul: 1.25, trainMul: 1.0, ua: { ar: 1.2, cv: 0.9 }, heal: true, names: ['Лунная Гавань', 'Тихолесье', 'Сребролист', 'Звёздная Роща', 'Ивовый Предел', 'Шёпот Листвы', 'Светлая Заводь', 'Дубрава Теней', 'Рассветная Поляна', 'Серебряный Ручей'], uname: { sp: 'Стражи', cv: 'Всадники на оленях', ar: 'Лучники' }, hero: 'Хранительница' };
+RACES.dracon = { id: 'dracon', name: 'Дракониды', atk: 1.08, def: 1.1, goldMul: 0.9, ironMul: 1.3, trainMul: 1.0, ua: { cv: 1.15 }, names: ['Пепельный Утёс', 'Чешуйчатый Престол', 'Огнегнездье', 'Чёрная Каменоломня', 'Раскалённый Перевал', 'Змеиный Хребет', 'Угольная Пещера', 'Дымный Рог', 'Обсидиановый Шпиль', 'Жаркий Предел'], uname: { sp: 'Ящеры-копейщики', cv: 'Всадники на виверне', ar: 'Огненные метатели' }, hero: 'Драконий князь' };
 var TECHS = {
   trade:   { name: 'Торговые пути',      cost: { g: 160, w: 120, i: 0 },   t: 60, desc: '+15% золота' },
   tools:   { name: 'Инструменты',        cost: { g: 120, w: 160, i: 60 },  t: 60, desc: '+15% дерева и железа' },
@@ -1237,9 +1238,21 @@ function enemyMix(g, side) {
 }
 
 /* ---- setup ---- */
+/* city names: each side gets its own shuffled list; the capital avoids names this race used in its last games */
+var NAME_AVOID = {};
+function cityNames(g, side) {
+  var R = g.races[side], av = NAME_AVOID[R.id] || [], pool = R.names.filter(function (x) { return av.indexOf(x) < 0; });
+  if (pool.length < 4) pool = R.names.slice();
+  pool = pool.sort(function () { return Math.random() - 0.5; });
+  R.names.forEach(function (x) { if (pool.indexOf(x) < 0) pool.push(x); });
+  return pool;
+}
 function mkCity(g, side, cell, cap, ready) {
-  var n = ownCities(g, side).length;
-  var c = { guard: 0, id: g.nid++, side: side, cell: cell, name: g.races[side].names[n] || 'Город', lvl: ready ? 1 : 0, cap: cap, ready: ready, shield: 0,
+  if (!g.cn) g.cn = {};
+  if (!g.cn[side]) { g.cn[side] = cityNames(g, side); g.cni = g.cni || {}; g.cni[side] = 0; }
+  var nm = g.cn[side][g.cni[side]++ % g.cn[side].length];
+  if (cap) { var rid = g.races[side].id; NAME_AVOID[rid] = (NAME_AVOID[rid] || []).concat([nm]).slice(-4); }
+  var c = { guard: 0, id: g.nid++, side: side, cell: cell, name: nm, lvl: ready ? 1 : 0, cap: cap, ready: ready, shield: 0,
     b: { saw: 0, mine: 0, mkt: 0, store: 0, wall: 0, tower: 0, barr: 0, stable: 0, forge: 0, siege: 0 }, pos: {}, job: null, train: [], tl: 0, g: emptyU(), rest: [] };
   g.cities.push(c);
   return c;
@@ -2253,7 +2266,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '6.1';
+var NEWS_VER = '6.2';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -3765,6 +3778,7 @@ function netClose() {
   net.closing = false;
 }
 function enterGame(msg) {
+  try { localStorage.setItem('mz3-names', JSON.stringify(NAME_AVOID)); } catch (e) {}
   ui.flags = {}; ui.sent = 0; ui.seen = {}; document.body.classList.remove('notop');
   G.armies.forEach(function (a) { ui.seen[a.id] = 1; }); G.bosses.forEach(function (b) { ui.seen['b' + b.id] = 1; });
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
@@ -4281,6 +4295,7 @@ document.addEventListener('pointerdown', function () { ui.pressing = true; });
 document.addEventListener('pointerup', function () { setTimeout(function () { ui.pressing = false; }, 80); });
 document.addEventListener('pointercancel', function () { ui.pressing = false; });
 
+try { NAME_AVOID = JSON.parse(localStorage.getItem('mz3-names') || '{}') || {}; } catch (e) { NAME_AVOID = {}; }
 mus.on = pref('mz3-mus') !== '0'; ui.sound = pref('mz3-snd') !== '0'; ui.hints = pref('mz3-hint') !== '0';
 ui.play = pref('mz3-play'); if (['duel', 'ally', 'ffa'].indexOf(ui.play) < 0) ui.play = 'duel';
 ui.obj = pref('mz3-obj') === 'cit' ? 'cit' : 'kill';
