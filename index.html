@@ -278,6 +278,8 @@ body.dlg-open { padding-bottom: 55vh; }
 .cell .bdg svg { width: 9px; height: 9px; flex: none; }
 .cell .bd-b { left: 2px; top: 38%; background: #2e9d4f; }
 .cell .bd-q { right: 2px; top: 38%; background: #c9791c; }
+.cell .bd-boss { right: 2px; bottom: 22px; background: #8a2fd0; color: #fff; font-size: 0.55rem; letter-spacing: 0.4px; padding: 0 3px; box-shadow: 0 0 6px #c060ff; }
+.cell.boss { border-color: #b050f0; border-style: solid; box-shadow: 0 0 0 1px #b050f0, 0 0 10px rgba(176,80,240,.6), inset 0 0 14px rgba(20,24,34,.38); }
 .cell .bd-l { left: 2px; top: 38%; background: #8f1f17; }
 .cell .bd-h { left: 2px; top: 38%; background: #c79a12; }
 .cell.lair { border: 2px dashed #b3382c; }
@@ -471,7 +473,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <li>У каждой клетки своя местность: лес даёт больше дерева, но меньше золота, горы больше железа и крепче стены, степь больше золота и быстрее всадников. Выбирайте, где основать город.</li>
       <li>Новый город первую минуту после основания нельзя атаковать, он растёт только до 2 уровня. В столице на одну клетку под здания больше.</li>
       <li>Герой растёт от боёв: больше всего опыта даёт борьба с противником, чуть-чуть нейтралы. Люди усиливают оборону города, где стоит герой, орки бьют сильнее по городам.</li>
-      <li>С отбитых полководцев и из некоторых логов (какие именно, заранее неизвестно) могут выпасть предметы для героя. Надетый предмет действует, предметы в сумке нет.</li>
+      <li>С отбитых полководцев и из некоторых логов-боссов могут выпасть предметы для героя. Босс (фиолетовая метка) прячет героя неизвестного уровня с неизвестными бонусами армии: показанная сила занижена, всё станет ясно после боя. Надетый предмет действует, предметы в сумке нет.</li>
       <li>В столице (с 2 уровня) можно изучать технологии: бонусы к доходам, обороне, атаке и скорости. Осадная мастерская помогает штурмовать города со стенами и башнями. Эльфы: сильные лучники, много дерева, а герой лечит часть потерь армии.</li>
       <li>Иногда случаются события: караван, урожай, засуха, бандиты, эпидемия. Башня защищает от бандитов.</li>
       <li>Во владении, которое вы захватили, можно построить стену и башню (они усиливают охрану и пропадают вместе с владением). Гарнизон владения можно вернуть в любой свой город кнопкой в его карточке.</li>
@@ -507,6 +509,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Логова-боссы теперь с фиолетовой меткой «БОСС»: внутри герой неизвестного уровня с неизвестными бонусами армии. Показанная сила занижена, а уровень и бонус открываются после боя, победили вы или нет.</li>
         <li>Предметы для героя могут скрываться в любом логе, пещере или руинах: заранее это не видно, а выпадают они с шансом 50% с сильных логов. Название и эффект видны только после победы.</li>
         <li>Фоновая музыка: тихая и ненавязчивая, у каждой расы свой лад. Когда на вашу столицу идёт полководец, звучание темнеет. Включается и выключается кнопкой «Музыка» или в настройках.</li>
         <li>Герои: по 3 на каждую расу, с лицами и своими перками. В обычной партии выбираются при найме, в кампании заданы сюжетом.</li>
@@ -1565,7 +1568,7 @@ function capitalLock(g, victim) {
 }
 function targetDef(g, cell) {
   var l = lairAt(g, cell), h = holdAt(g, cell), c = cityAt(g, cell);
-  if (l) return { P: l.P };
+  if (l) return { P: l.P * lairMult(l) };
   if (h) return { P: holdGuard(g, h) };
   if (c) return { city: c };
   return null;
@@ -1674,7 +1677,8 @@ function arrive(g, a) {
     if (r.win) {
       var lt = scaleLoot(lootOf(lair));
       RES.forEach(function (k) { a.loot[k] += lt[k]; });
-      var ab0 = tot(a.u); a.u = survive(g, a, r.ratio); stat(g, side, 'lost', ab0 - tot(a.u)); stat(g, side, 'atkW'); stat(g, side, 'lairs');
+      var ab0 = tot(a.u); a.u = survive(g, a, r.ratio); if (lair.hero && lair.hero.hit) a.u = scaleU(a.u, 1 - lair.hero.hit); stat(g, side, 'lost', ab0 - tot(a.u)); stat(g, side, 'atkW'); stat(g, side, 'lairs');
+      lairReveal(g, side, lair);
       g.lairs.splice(g.lairs.indexOf(lair), 1);
       if (lair.cit) { ev(g, side, (side === 'p' ? 'Вы взяли Цитадель!' : 'Противник взял Цитадель!')); g.over = { winner: side, reason: 'citadel', side: side }; }
       if (a.hero) addXp(g, side, lair.boss ? 8 : 3);
@@ -1683,6 +1687,7 @@ function arrive(g, a) {
       goBack(g, a, a.bx, a.by);
     } else {
       lair.P = Math.max(1, lair.P * r.ratio);
+      lairReveal(g, side, lair);
       stat(g, side, 'lost', tot(a.u)); stat(g, side, 'atkL');
       killArmy(g, a);
       ev(g, side, who + ' погибла у логова: ' + nm);
@@ -1767,6 +1772,24 @@ function freeCells(g) {
   }
   return free;
 }
+/* boss lairs hide a hero of unknown level with unknown army bonuses; everything is revealed after the first battle there */
+var LAIR_BONUS = [
+  { name: 'Каменная кожа', def: [0.25, 0.45], hit: 0, text: 'защита' },
+  { name: 'Боевая ярость', def: [0.10, 0.20], hit: [0.15, 0.30], text: 'защита и урон по атакующим' },
+  { name: 'Железный строй', def: [0.18, 0.32], hit: [0.05, 0.12], text: 'защита и урон по атакующим' }
+];
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function mkLairHero() {
+  var t = Math.floor(Math.random() * LAIR_BONUS.length), B = LAIR_BONUS[t];
+  return { lvl: 1 + Math.floor(Math.random() * 4), b: t, def: Math.round(rnd(B.def[0], B.def[1]) * 100) / 100, hit: B.hit ? Math.round(rnd(B.hit[0], B.hit[1]) * 100) / 100 : 0 };
+}
+function lairMult(l) { return l.hero ? (1 + 0.07 * l.hero.lvl) * (1 + l.hero.def) : 1; }
+function lairReveal(g, side, l) {
+  if (!l.hero || l.known) return;
+  l.known = true;
+  var B = LAIR_BONUS[l.hero.b];
+  ev(g, side, 'Разведано: в логове сидел герой ' + l.hero.lvl + ' уровня, бонус армии «' + B.name + '»: защита +' + Math.round(l.hero.def * 100) + '%' + (l.hero.hit ? ', потери атакующих +' + Math.round(l.hero.hit * 100) + '%' : ''));
+}
 function spawnLair(g) {
   if (g.lairs.length >= (g.sides.length > 2 ? 6 : 5) + (g.cit ? 1 : 0)) return;
   var free = freeCells(g);
@@ -1780,8 +1803,8 @@ function spawnLair(g) {
   if (boss) P *= 1.7;
   P = Math.round(P * 10) / 10;
   var nl = addLair(g, cell, type, P);
-  if (boss) nl.boss = true;
-  ev(g, 'n', 'Появилось: ' + LAIRS[type].name + ' (' + lairMon(nl) + '' + ') на клетке ' + cellName(cell));
+  if (boss) { nl.boss = true; nl.hero = mkLairHero(); }
+  ev(g, 'n', 'Появилось: ' + LAIRS[type].name + ' (' + lairMon(nl) + (boss ? ', БОСС с героем' : '') + ') на клетке ' + cellName(cell));
 }
 function spawnHold(g) {
   if (g.holds.length >= MAX_HOLD + (g.sides.length > 2 ? 1 : 0)) return;
@@ -2230,7 +2253,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '6.0';
+var NEWS_VER = '6.1';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2730,9 +2753,10 @@ function cellHtml(i) {
       if (c.train.length) { bdg += '<span class="bdg bd-q" title="Войск в заказе"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L18 6M14 6h4v4M5 14l5 5"/></svg>' + c.train.length + '</span>'; lbl += ', в заказе войск: ' + c.train.length; }
     }
   } else if (l) {
-    cls += ' lair' + (l.cit ? ' cit' : ''); icon = ICONS[l.type]; cnt = Math.round(l.P); nm = lairMon(l);
+    cls += ' lair' + (l.cit ? ' cit' : '') + (l.boss ? ' boss' : ''); icon = ICONS[l.type]; cnt = Math.round(l.P); nm = lairMon(l);
     ov = l.cit ? 'rgba(50,0,24,.55)' : 'rgba(120,28,22,.34)'; bdg += '<span class="bdg bd-l" title="Монстры"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3z"/><circle cx="9.5" cy="11" r="1.3" fill="currentColor"/><circle cx="14.5" cy="11" r="1.3" fill="currentColor"/></svg></span>';
-    lbl = 'Монстры: ' + LAIRS[l.type].name + ', ' + nm + ', сила ' + Math.round(l.P);
+    if (l.boss) bdg += '<span class="bdg bd-boss" title="Босс: внутри герой с неизвестными бонусами">БОСС</span>';
+    lbl = 'Монстры: ' + LAIRS[l.type].name + ', ' + nm + (l.boss ? ', босс' : '') + ', сила ' + Math.round(l.P);
   } else if (hd) {
     var d = HOLDS[hd.kind];
     cls += ' hold' + (hd.owner === 'n' ? '' : ' o-' + hd.owner); icon = ICONS[hd.kind];
@@ -3170,7 +3194,8 @@ function panelTarget(i) {
   if (hd && hd.owner === 'p') return panelOwnHold(hd);
   if (l) {
     var lt = lootOf(l);
-    h += '<div class="sel-head"><strong>' + LAIRS[l.type].name + ' ' + cellName(i) + '</strong><span>' + lairMon(l) + ', сила ' + fmt1(l.P) + '</span></div>';
+    h += '<div class="sel-head"><strong>' + LAIRS[l.type].name + ' ' + cellName(i) + '</strong><span>' + lairMon(l) + (l.boss ? ' · <b style="color:#c060ff">БОСС</b>' : '') + ', сила ' + fmt1(l.P) + (l.boss && !l.known ? ' и больше' : '') + '</span></div>';
+    if (l.boss) h += l.known ? '<p class="small"><b>Герой ' + l.hero.lvl + ' уровня.</b> Бонус армии «' + LAIR_BONUS[l.hero.b].name + '»: защита +' + Math.round(l.hero.def * 100) + '%' + (l.hero.hit ? ', потери атакующих +' + Math.round(l.hero.hit * 100) + '%' : '') + '. Сила выше показанной примерно в ' + fmt1(lairMult(l)) + ' раза.</p>' : '<p class="small"><b>Босс.</b> Здесь сидит герой неизвестного уровня, и его армия получает неизвестные бонусы. Показанная сила занижена. Что это за герой, станет ясно только после боя, победишь ты или нет.</p>';
     if (l.cit) h += '<p class="small"><b>Цитадель тьмы.</b> Кто первым возьмёт её штурмом, тот побеждает. Гарнизон растёт каждую секунду, и каждый поражённый отряд лишь ненадолго ослабляет его.</p>'; else h += '<p>Добыча: <span class="cost" style="display:inline-flex">' + costChips(lt) + '</span></p>';
   } else if (hd) {
     var d = HOLDS[hd.kind];
