@@ -2230,7 +2230,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '5.8';
+var NEWS_VER = '5.9';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -3372,7 +3372,7 @@ var MUSIC = {
   elf: { c: [[50, 57, 61, 66], [52, 59, 64, 67], [47, 59, 62, 66], [43, 55, 59, 66]], m: [74, 76, 78, 81, 83, 86] },
   dracon: { c: [[40, 47, 52, 55], [36, 48, 52, 55], [38, 50, 54, 57], [35, 47, 54, 59]], m: [64, 65, 67, 71, 72, 76] }
 };
-var MUS_BAR = 12, MUS_VOL = 0.55;
+var MUS_BAR = 12, MUS_VOL = 0.3;
 var mus = { on: true, master: null, send: null, next: 0, i: 0, t: 0 };
 function mf(n) { return 440 * Math.pow(2, (n - 69) / 12); }
 function musChain(ac) {
@@ -3443,7 +3443,8 @@ function cheatOn() { return pref('mz3-test') === '1'; }
 function cheatShow() { var b = $('cheatb'); if (b) b.hidden = !(cheatOn() && !net.role); var m = $('m-test'); if (m) m.hidden = !cheatOn(); }
 function renderCheat() {
   var st = { inf: G.cheatInf, pass: G.passive, spd: ui.speed === 8 };
-  $('cheat-body').innerHTML = CHEATS.map(function (c) { return c[0] === 'sec' ? '<div class="sec">' + c[1] + '</div>' : '<button type="button" class="btn' + (c[2] && st[c[0]] ? ' on' : '') + '" data-ch="' + c[0] + '">' + c[1] + '</button>'; }).join('');
+  var ms = '<div class="sec">Запустить миссию кампании (без прогресса)</div>' + MISSIONS.map(function (m, i) { return '<button type="button" class="btn" data-ms="' + i + '">' + (i + 1) + '. ' + esc(m.name) + '</button>'; }).join('');
+  $('cheat-body').innerHTML = ms + CHEATS.map(function (c) { return c[0] === 'sec' ? '<div class="sec">' + c[1] + '</div>' : '<button type="button" class="btn' + (c[2] && st[c[0]] ? ' on' : '') + '" data-ch="' + c[0] + '">' + c[1] + '</button>'; }).join('');
 }
 function cheatDo(k) {
   var cap = capitalOf(G, 'p'), foes = G.sides.filter(function (s) { return s !== 'p'; }), i;
@@ -3467,8 +3468,8 @@ function cheatDo(k) {
   else if (k === 'item') grantArt(G, 'p');
   else if (k === 'lvl') addXp(G, 'p', HERO_XP[Math.min(G.hero.p.lvl, HERO_XP.length - 1)] - G.hero.p.xp + 1);
   else if (k === 'spd') ui.speed = ui.speed === 8 ? 2 : 8;
-  else if (k === 'win') foes.forEach(function (s) { if (!isDead(G, s)) eliminate(G, s, 'p', 'cheat'); });
-  else if (k === 'lose') eliminate(G, 'p', foes[0] || 'e', 'cheat');
+  else if (k === 'win') { $('cheat').hidden = true; foes.forEach(function (s) { if (!isDead(G, s)) eliminate(G, s, 'p', 'cheat'); }); }
+  else if (k === 'lose') { $('cheat').hidden = true; eliminate(G, 'p', foes[0] || 'e', 'cheat'); }
   else if (k === 'camp') { try { var d = { done: {} }; MISSIONS.forEach(function (m) { d.done[m.id] = 3; }); localStorage.setItem(CAMP_KEY, JSON.stringify(d)); } catch (e) {} }
   else if (k === 'off') { pref('mz3-test', '0'); $('cheat').hidden = true; cheatShow(); return; }
   ui.dirty = true; render(); renderCheat();
@@ -4108,7 +4109,10 @@ window.addEventListener('scroll', function () {
 $('hero').addEventListener('click', heroAct);
 $('cheatb').addEventListener('click', function () { if (!G || net.role) return; renderCheat(); $('cheat').hidden = false; });
 $('cheat-close').addEventListener('click', function () { $('cheat').hidden = true; ui.last = Date.now(); });
-$('cheat-body').addEventListener('click', function (e) { var b = e.target.closest('[data-ch]'); if (b && G && !net.role) cheatDo(b.getAttribute('data-ch')); });
+$('cheat-body').addEventListener('click', function (e) {
+  var mb = e.target.closest('[data-ms]');
+  if (mb && G && !net.role) { $('cheat').hidden = true; startMission(parseInt(mb.getAttribute('data-ms'), 10)); G.cheat = true; return; }
+  var b = e.target.closest('[data-ch]'); if (b && G && !net.role) cheatDo(b.getAttribute('data-ch')); });
 $('hero-close').addEventListener('click', function () { $('hero').hidden = true; ui.last = Date.now(); });
 $('exch').addEventListener('click', function () { if (!G) return; renderMarket(); $('market').hidden = false; });
 $('market-close').addEventListener('click', function () { $('market').hidden = true; ui.last = Date.now(); });
@@ -4154,7 +4158,7 @@ function campDone(i, stars) {
   try { localStorage.setItem(CAMP_KEY, JSON.stringify(d)); } catch (e) {}
 }
 function campOpen(i) { return i === 0 || !!campLoad().done[MISSIONS[i - 1].id]; }
-function hideAllMenus() { ['start', 'modes', 'obj', 'menu', 'camp', 'brief', 'sett', 'ach', 'join', 'lobby'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; }); }
+function hideAllMenus() { ['start', 'modes', 'obj', 'menu', 'camp', 'brief', 'sett', 'ach', 'join', 'lobby', 'cheat', 'hero'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; }); }
 function renderMenu() {
   var d = campLoad(), n = MISSIONS.filter(function (m) { return d.done[m.id]; }).length;
   $('m-camp-s').textContent = n ? 'Пройдено ' + n + ' из ' + MISSIONS.length + '. Продолжить путь к Цитадели.' : '9 миссий: начните с короткого обучения.';
