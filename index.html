@@ -1268,9 +1268,9 @@ var MISSIONS = [
     win: 'Столица орков пала. В трофеях нашли карту с кругом посреди земель и подписью «Цитадель». Орки признались: осколки им подбросили.' },
   { id: 'wolves', name: 'Ночь волков', race: 'orc', foe: 'human', mode: 'duel', diff: 'normal', goal: 'survive', survive: 900,
     story: 'Вождь орков Зуб-Гор ранен, и его народ остался без головы. Ночью из тьмы поднялись безымянные полководцы, тени павших армий Старой войны, и идут к столицам одну за другой. Кто их будит, никто не знает. Нужно дожить до рассвета.',
-    goalText: 'Продержаться 15 минут.',
-    cond: ['Полководцы приходят каждые 2 минуты', 'Первый через 1,5 минуты', 'Победа, если ваша столица стоит на рассвете'],
-    opts: { hero: 'urga', bossFirst: 90, bossGap: 110, res: { g: 300, w: 300, i: 80 } }, star: { t: 'cities', c2: 2, c3: 3 },
+    goalText: 'Продержаться 15 минут и отбить последнего полководца.',
+    cond: ['Полководцы приходят примерно каждые 3 минуты', 'Первый выходит через 1,5 минуты', 'Последний полководец ночи сильнее остальных', 'Победа, когда он отбит, а столица стоит'],
+    opts: { hero: 'urga', bossFirst: 90, bossGap: 110, lastBoss: 1.15, res: { g: 300, w: 300, i: 80 } }, star: { t: 'cities', c2: 2, c3: 3 },
     win: 'Рассвет. Безымянные растаяли, будто их и не было. Зуб-Гор шепчет: «Они шли из центра. Там что-то проснулось».' },
   { id: 'forest', name: 'Лесной союз', race: 'elf', foe: 'human', foe2: 'orc', mode: 'ally', diff: 'easy', goal: 'kill',
     story: 'Эльфы Старого леса давно слышат шёпот из-под земли. Люди и орки, ослеплённые слухами о силе Цитадели, заключили союз и идут на лес, чтобы пройти к ней. Эльфам придётся остановить обоих: только так вести дойдут до тех, кто ещё слушает.',
@@ -1337,7 +1337,11 @@ function missionStars(g) {
 function missionCheck(g) {
   var m = g.mission;
   if (!m || g.over) return;
-  if (m.goal === 'survive' && g.t >= m.survive) g.over = { winner: 'p', reason: 'mission', side: 'e' };
+  if (m.goal === 'survive' && g.t >= m.survive) {
+    /* lastBoss missions: no new warlords after the deadline, the win comes once the last one marching on you is beaten */
+    if (m.lastBoss) { g.noBoss = true; if (g.bosses.some(function (b) { return b.side === 'p' && !b.dead; })) return; }
+    g.over = { winner: 'p', reason: 'mission', side: 'e' };
+  }
   else if (m.goal === 'tut' && g.stats.p.lairs >= 1) g.over = { winner: 'p', reason: 'mission', side: 'e' };
 }
 function newGame(pr, er, diff, mode, fr, cit, mis) {
@@ -1364,7 +1368,7 @@ function newGame(pr, er, diff, mode, fr, cit, mis) {
   if (g.cit) addLair(g, idx(2, 2), 'citadel', (mis && mis.opts && mis.opts.citP0) || CIT.P0).cit = true; else addLair(g, idx(2, 2), 'ruins', 16);
   if (mis) {
     var o = mis.opts || {};
-    g.mission = { id: mis.id, i: MISSIONS.indexOf(mis), goal: mis.goal, survive: mis.survive || 0 };
+    g.mission = { id: mis.id, i: MISSIONS.indexOf(mis), goal: mis.goal, survive: mis.survive || 0, lastBoss: (mis.opts && mis.opts.lastBoss) || 0 };
     if (o.res) g.res.p = { g: o.res.g, w: o.res.w, i: o.res.i };
     if (o.bossFirst !== undefined) g.nextBoss = o.bossFirst;
     if (o.bossGap) g.bossGap = o.bossGap;
@@ -1955,8 +1959,10 @@ function spawnBosses(g, only) {
     }
     if (!cells.length) return;
     var cell = cells[Math.floor(Math.random() * cells.length)], P = Math.round(bossPower(g, g.t, side, g.bossWave) * 10) / 10, d = dist(cell, cap.cell);
-    var nm = BOSS_NAMES[(g.bossWave * 2 + k) % BOSS_NAMES.length];
-    g.bosses.push({ id: g.nid++, side: side, name: nm, ax: cx(cell), ay: cy(cell), bx: cx(cap.cell), by: cy(cap.cell), total: BOSS_T, left: BOSS_T, P: P, P0: P });
+    var nm = BOSS_NAMES[(g.bossWave * 2 + k) % BOSS_NAMES.length], ms = g.mission;
+    var last = ms && ms.lastBoss && ms.survive && g.t + Math.max(g.bossGap || 0, BOSS_T) >= ms.survive;
+    if (last) { P = Math.round(P * ms.lastBoss * 10) / 10; if (side === 'p') ev(g, side, 'Это последний полководец ночи, и он сильнее прежних. Отбейте его, и рассвет ваш.'); }
+    g.bosses.push({ id: g.nid++, side: side, name: nm, ax: cx(cell), ay: cy(cell), bx: cx(cap.cell), by: cy(cap.cell), total: BOSS_T, left: BOSS_T, P: P, P0: P, last: !!last });
     ev(g, side, (side === 'p' ? 'Нейтральный полководец ' : 'К противнику идёт нейтральный полководец ') + nm + (side === 'p' ? ' идёт на вашу столицу! Сила ' + Math.round(P) : ' (сила ' + Math.round(P) + ')'));
   });
 }
