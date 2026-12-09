@@ -103,6 +103,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 body.notop .top, body.notop .rotate { display: none; }
 #menub { display: none; }
 body.notop #menub { display: inline-flex; align-items: center; }
+.chron { font-style: italic; border-left: 3px solid var(--accent); padding-left: 10px; }
 .menurow { display: flex; gap: 10px; } .menurow .btn { flex: 1; }
 .brbox { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .brbox ul { margin: 0; padding-left: 18px; color: var(--muted); }
@@ -464,7 +465,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <p>Стратегия на пять на пять клеток: стройте, набирайте воинов и отбивайтесь от полководцев.</p>
     <button class="btn wide primary" id="cont" type="button" hidden>Продолжить сохранённую партию</button>
     <div class="races">
-      <button class="race" type="button" id="m-camp"><strong>Кампания</strong><span id="m-camp-s">6 миссий: обучение и путь к Цитадели.</span></button>
+      <button class="race" type="button" id="m-camp"><strong>Кампания</strong><span id="m-camp-s">9 миссий: обучение, путь к Цитадели и поход за Копьём.</span></button>
       <button class="race" type="button" id="m-quick"><strong>Быстрая игра</strong><span>Против ботов: цель, число игроков, раса и сложность на ваш выбор.</span></button>
       <button class="race" type="button" id="m-pvp"><strong>Игра с другом</strong><span>1 × 1 по ссылке, без регистрации.</span></button>
     </div>
@@ -475,6 +476,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Новая раса: дракониды. Больше железа, всадники на виверне, свой город и крепость. Играть можно в быстрой партии, PvP и в кампании.</li>
+        <li>Кампания выросла до 9 миссий: поход за Копьём на север. После каждой победы показывается запись из хроники.</li>
         <li>У кампании появился сюжет: Цитадель, безымянные полководцы и пропавшее Копьё Первого Света.</li>
         <li>Исправлен таймер прихода полководцев: он показывал время неверно и появлялся раньше срока, в том числе в обучении.</li>
         <li>На телефоне шапка с названием уходит при первой прокрутке и больше не возвращается, поэтому карта не прыгает. Выход в меню теперь кнопка «Меню» рядом с «Обменом».</li>
@@ -504,7 +507,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         <li>Эльфы: третья раса с лучниками, лесом и лечащим героем. Противник теперь случайная другая раса.</li>
         <li>Исследования в столице (с 2 уровня): торговля, инструменты, доспехи, тактика и другие бонусы.</li>
         <li>Осадная мастерская: штурм игнорирует часть стен и башен врага.</li>
-        <li>Награды: 17 достижений, список по кнопке «Награды».</li>
+        <li>Награды: 18 достижений, список по кнопке «Награды».</li>
         <li>Новые события: наёмники, богатая жила, тёплые дожди. Больше артефактов.</li>
         <li>Полководцы стали слабее, артефакты падают с них и со стражей руин.</li>
       </ul>
@@ -528,7 +531,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 <div class="overlay" id="camp" hidden>
   <div class="sheet">
     <div class="xrow"><h2>Кампания</h2><button class="btn sm" id="camp-close" type="button">В меню</button></div>
-    <p>Шесть миссий. Следующая открывается после победы в предыдущей, звёзды даются за скорость или сохранённые города.</p>
+    <p>Девять миссий. Следующая открывается после победы в предыдущей, звёзды даются за скорость или сохранённые города.</p>
     <div class="races" id="camp-list"></div>
   </div>
 </div>
@@ -607,6 +610,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <button class="race" type="button" data-jrace="human"><strong>Люди</strong><span>Богатая торговля и крепкие стены.</span></button>
       <button class="race" type="button" data-jrace="orc"><strong>Орки</strong><span>Напор и добыча с боя.</span></button>
       <button class="race" type="button" data-jrace="elf"><strong>Эльфы</strong><span>Лучники и лес. Герой лечит армию.</span></button>
+      <button class="race" type="button" data-jrace="dracon"><strong>Дракониды</strong><span>Железо и всадники на виверне.</span></button>
     </div>
     <button class="linkbtn" id="join-cancel" type="button">Играть в одиночку</button>
   </div>
@@ -639,6 +643,11 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         <span>Лучники и лес. Герой лечит армию.</span>
         <span class="stats">Лучники ×1,2 · Дерево ×1,25 · Оборона ×0,95</span>
       </button>
+      <button class="race" type="button" data-race="dracon">
+        <strong>Дракониды</strong>
+        <span>Чешуйчатый народ из Пепельных гор. Железа много, всадники на виверне бьют сильнее.</span>
+        <span class="stats">Железо ×1,3 · Всадники ×1,15 · Атака ×1,08 · Оборона ×1,1 · Золото ×0,9</span>
+      </button>
     </div>
   </div>
 </div>
@@ -654,6 +663,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   <div class="sheet">
     <h2 id="over-title"></h2>
     <p id="over-text"></p>
+    <p id="over-chron" class="chron" hidden></p>
     <div id="over-stats"></div>
     <button class="btn primary wide" id="o-next" type="button" hidden>Следующая миссия</button>
     <button class="btn wide" id="o-retry" type="button" hidden>Повторить миссию</button>
@@ -685,6 +695,7 @@ var RACES = {
   orc:   { id: 'orc',   name: 'Орки', atk: 1.14, def: 1.0, goldMul: 1.0, trainMul: 1.0, names: ['Грок-Хар', 'Зуб-Гор', 'Красный Клык'], uname: { sp: 'Копейщики', cv: 'Волчьи всадники', ar: 'Лучники' }, hero: 'Вождь' }
 };
 RACES.elf = { id: 'elf', name: 'Эльфы', atk: 1.0, def: 0.95, goldMul: 0.95, woodMul: 1.25, trainMul: 1.0, ua: { ar: 1.2, cv: 0.9 }, heal: true, names: ['Лунная Гавань', 'Тихолесье', 'Сребролист'], uname: { sp: 'Стражи', cv: 'Всадники на оленях', ar: 'Лучники' }, hero: 'Хранительница' };
+RACES.dracon = { id: 'dracon', name: 'Дракониды', atk: 1.08, def: 1.1, goldMul: 0.9, ironMul: 1.3, trainMul: 1.0, ua: { cv: 1.15 }, names: ['Пепельный Утёс', 'Чешуйчатый Престол', 'Огнегнездье'], uname: { sp: 'Ящеры-копейщики', cv: 'Всадники на виверне', ar: 'Огненные метатели' }, hero: 'Драконий князь' };
 var TECHS = {
   trade:   { name: 'Торговые пути',      cost: { g: 160, w: 120, i: 0 },   t: 60, desc: '+15% золота' },
   tools:   { name: 'Инструменты',        cost: { g: 120, w: 160, i: 60 },  t: 60, desc: '+15% дерева и железа' },
@@ -818,7 +829,7 @@ function rates(g, side) {
     var T = terrOf(g, c.cell);
     r.g += (ECO.goldLvl * c.lvl + ECO.goldMkt * c.b.mkt) * T.g * R.goldMul;
     r.w += 0.8 * c.b.saw * T.w * (R.woodMul || 1);
-    r.i += ECO.iron * c.b.mine * T.i;
+    r.i += ECO.iron * c.b.mine * T.i * (R.ironMul || 1);
   });
   var h = ownHold(g, side);
   if (h) r[HOLDS[h.kind].res] += HOLDS[h.kind].rate;
@@ -1104,8 +1115,38 @@ var MISSIONS = [
     goalText: 'Взять штурмом Цитадель раньше остальных.',
     cond: ['Трое игроков, каждый за себя', 'Боты играют не в полную силу, но их двое'],
     opts: { citP0: 70, citRate: 0.12, bossFirst: 330 }, star: { t: 'time', t2: 2700, t3: 1800 },
-    win: 'Цитадель ваша. Копьё вернулось на место, печать запела, и тень в глубине затихла. Но чешуйчатые следы ведут дальше, за пределы Малых земель. Это уже другая история.' }
+    win: 'Цитадель ваша. Копьё вернулось на место, печать запела, и тень в глубине затихла. Но чешуйчатые следы ведут дальше, за пределы Малых земель. Это уже другая история.' },
+  { id: 'claws', name: 'След когтей', race: 'human', foe: 'dracon', mode: 'duel', diff: 'normal', goal: 'kill',
+    story: 'Следы когтей ведут на север, в Пепельные горы. Там живут дракониды, чешуйчатый народ, о котором в Малых землях забыли за тысячу лет. Король отправил отряд за Копьём и приказал не оставлять в горах ни одной крепости.',
+    goalText: 'Разрушить столицу драконидов.',
+    cond: ['Дракониды богаты железом и сильны в атаке', 'Первый полководец через 6 минут'],
+    opts: { bossFirst: 360, bossGap: 300, res: { g: 350, w: 350, i: 100 } }, star: { t: 'time', t2: 2400, t3: 1600 },
+    win: 'Столица драконидов пала. В кладовых нет Копья, но есть письмо: «Мы взяли его, чтобы Цитадель не открыли глупцы». Значит, они не воры, а стражи.' },
+  { id: 'ash', name: 'Пепельный перевал', race: 'orc', foe: 'dracon', mode: 'duel', diff: 'normal', goal: 'survive', survive: 960,
+    story: 'Вождь Зуб-Гор решил искать драконидов сам, но у перевала его орда попала в огненную бурю. Это не буря, а гнев нейтральных полководцев, которых теперь ведёт кто-то чешуйчатый. Нужно продержаться, пока орда не соберётся в крепости.',
+    goalText: 'Продержаться 16 минут.',
+    cond: ['Полководцы идут часто, а дракониды бьют первыми', 'Стартовый запас ресурсов выше обычного'],
+    opts: { bossFirst: 100, bossGap: 105, res: { g: 350, w: 350, i: 120 } }, star: { t: 'cities', c2: 2, c3: 3 },
+    win: 'Буря утихла. Среди пепла стоит дракон ростом с башню. Он смотрит на орду, будто ждёт, и не нападает. Зуб-Гор опускает топор.' },
+  { id: 'spear', name: 'Копьё Первого Света', race: 'elf', foe: 'dracon', foe2: 'orc', mode: 'ffa', diff: 'normal', goal: 'cit', cit: true,
+    story: 'Все народы наконец у Цитадели, и каждый хочет решить её судьбу. Дракон Ашгор признаёт: он взял Копьё, чтобы оно не попало в чужие руки, и готов вернуть, но только тому, кто первым докажет, что не станет открывать Цитадель.',
+    goalText: 'Первыми взять штурмом Цитадель и вернуть Копьё.',
+    cond: ['Трое игроков, каждый за себя', 'Цитадель растёт быстрее, чем в миссии 6'],
+    opts: { citP0: 85, citRate: 0.14, bossFirst: 300 }, star: { t: 'time', t2: 2600, t3: 1800 },
+    win: 'Копьё Первого Света вонзилось в камень, и печать запела. Дракон Ашгор склонил голову: «Стража окончена. Теперь это ваши земли». Малые земли стали одним домом.' }
 ];
+var CHRON = {
+  tut: 'Из хроники Хэльвара: «Каждая крепость начинается с лесопилки. Запомните это, и вас не застанет врасплох ни один враг».',
+  watch: 'Из хроники границы: «Орки не воры и не безумцы. Кто-то заставил их тревожить нас. Осколок так и не удалось ни раздробить, ни расплавить».',
+  wolves: 'Из хроники орды: «Безымянные шли ровными рядами, как на параде. У них не было лиц, только знамёна давно не существующих королевств».',
+  forest: 'Из хроники Старого леса: «Мы не хотели этой войны, но шёпот из-под земли не оставил выбора. Лес запомнит каждого, кто пал, защищая корни».',
+  road: 'Из хроники Цитадели: «Постамент пуст. На камне выбиты слова на языке, которого не знает никто. Их переписали и отправили учёным трёх народов».',
+  dark: 'Из хроники Малых земель: «Печать держится. Но на северной стене Цитадели появились новые следы: крупные, когтистые, свежие».',
+  claws: 'Из хроники северного похода: «Дракониды живут под горами в городах из чёрного камня. У них есть законы, школы и песни. Мы шли убивать чудовищ, а нашли соседей».',
+  ash: 'Из хроники орды: «Огненная буря была предупреждением. Драконид, что ждал нас у перевала, сказал первое слово: ‘Идёмте’».',
+  spear: 'Из хроники Единого дома: «Копьё Первого Света хранится в Цитадели. Стражей у него теперь три народа и один дракон, и никто не остался без дела».'
+};
+MISSIONS.forEach(function (m) { m.chron = CHRON[m.id]; });
 function missionStars(g) {
   var m = MISSIONS[g.mission.i], s = m.star || { t: 'none' };
   if (s.t === 'time') return g.t <= s.t3 ? 3 : g.t <= s.t2 ? 2 : 1;
@@ -2001,6 +2042,7 @@ function aiThink(g, side) {
 /* ---------- interface ---------- */
 var ICONS = {
   elf: '<path d="M12 21v-6M12 15c-4 0-6-3-6-7 3 0 6 2 6 7zM12 15c4 0 6-3 6-7-3 0-6 2-6 7zM12 3v4"/>',
+  dracon: '<path d="M12 21l-3-7-6-8 6 3 3-4 3 4 6-3-6 8z"/>',
   orc: '<path d="M4 20L12 6l8 14zM9 20v-5h6v5M12 6V3M7 12l-2-3M17 12l2-3"/>',
   city: '<path d="M4 20V10h2V7h3v3h6V7h3v3h2v10z"/><path d="M10.5 20v-4a1.5 1.5 0 0 1 3 0v4"/>',
   ruins: '<path d="M6 20V9m6 11V6m6 14v-8M4 20h16M4 9h4M10 6h4M16 12h4"/>',
@@ -2150,8 +2192,15 @@ var ORCMAP = { '#8f929b': '#5c4a3c', '#50535a': '#2b2018', '#6c6f77': '#3f3126',
   '#5a3a1a': '#4a1f1a', '#8a5a2b': '#6a4220', '#9b7a45': '#7a5a30', '#a8803f': '#7e5a2a', '#8c5a45': '#5e3a2c', '#6f7078': '#4a3a34', '#5e4420': '#3a2616', '#5a2a22': '#3a1612', '#76726a': '#5a5048', '#c9ced6': '#a8a39a' };
 var ELFMAP = { '#8f929b': '#c8cfb8', '#50535a': '#5a6a4a', '#6c6f77': '#8a9a78', '#9a9ca6': '#d8dec8', '#b4b0a4': '#e6ead8', '#55524a': '#5a6a4a', '#a39f93': '#d0d8c0',
   '#5a3a1a': '#2f6e3e', '#8a5a2b': '#b08a4a', '#9b7a45': '#c4a05a', '#a8803f': '#c8a458', '#8c5a45': '#a8845a', '#6f7078': '#9aa890', '#5e4420': '#2f6e3e', '#5a2a22': '#2a5e38', '#76726a': '#8a8f78' };
+function mixHex(a, b, t) {
+  var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), o = 0, sh;
+  for (sh = 16; sh >= 0; sh -= 8) o = o * 256 + Math.round(((x >> sh) & 255) * (1 - t) + ((y >> sh) & 255) * t);
+  return '#' + ('000000' + o.toString(16)).slice(-6);
+}
+var DRAKEMAP = {};
+(function () { for (var k in ORCMAP) if (/^#[0-9a-f]{6}$/i.test(ORCMAP[k])) DRAKEMAP[k] = mixHex(ORCMAP[k], '#3d2f55', 0.55); DRAKEMAP['#5a3a1a'] = '#7a2a2e'; DRAKEMAP['#5a2a22'] = '#6a1f26'; })();
 function paint(str, rid) {
-  var m = rid === 'orc' ? ORCMAP : rid === 'elf' ? ELFMAP : null;
+  var m = rid === 'orc' ? ORCMAP : rid === 'elf' ? ELFMAP : rid === 'dracon' ? DRAKEMAP : null;
   if (!m) return str;
   for (var k in m) str = str.split(k).join(m[k]);
   return str;
@@ -2166,9 +2215,23 @@ function hallElf(lvl, pc) {
   s += '<path d="M46 ' + ft + 'v-14" stroke="#5a6a4a" stroke-width="1.6"/><polygon points="46,' + (ft - 14) + ' 60,' + (ft - 9) + ' 46,' + (ft - 4) + '" fill="' + pc + '"/>';
   return s;
 }
+function hallDrake(lvl, pc) {
+  var w = 36 + lvl * 8, h = 30 + lvl * 12, x = 46 - w / 2, t = 126 - h, s = '', i;
+  s += '<rect x="' + x + '" y="' + t + '" width="' + w + '" height="' + h + '" fill="#3f3748" stroke="#1a161e"/>';
+  for (i = t + 6; i < 124; i += 7) for (var j = x + (i % 2 ? 0 : 4); j < x + w - 4; j += 8) s += '<path d="M' + j + ' ' + i + 'q4 5 8 0" fill="none" stroke="#2a2430" stroke-width="1"/>';
+  s += '<polygon points="' + (x - 4) + ',' + t + ' 46,' + (t - 16 - lvl * 3) + ' ' + (x + w + 4) + ',' + t + '" fill="#7a2a2e" stroke="#3a1216"/>';
+  s += '<path d="M' + (x - 2) + ' ' + t + 'q-9-3-7-17" fill="none" stroke="#d8cdb8" stroke-width="3" stroke-linecap="round"/><path d="M' + (x + w + 2) + ' ' + t + 'q9-3 7-17" fill="none" stroke="#d8cdb8" stroke-width="3" stroke-linecap="round"/>';
+  s += '<path d="M38 126v-15a8 8 0 0 1 16 0v15z" fill="#140a0a"/><ellipse cx="46" cy="119" rx="4" ry="6" fill="#ff7a2a" opacity=".8"/>';
+  for (i = 0; i < lvl + 1; i++) s += '<rect x="' + (x + 6 + i * (w - 18) / Math.max(1, lvl)) + '" y="' + (t + 12) + '" width="4" height="8" fill="#ff9a3a" stroke="#1a161e" stroke-width=".6"/>';
+  if (lvl >= 2) s += '<rect x="' + (x - 11) + '" y="' + (t + 10) + '" width="12" height="' + (h - 10) + '" fill="#4b4254" stroke="#1a161e"/><polygon points="' + (x - 13) + ',' + (t + 10) + ' ' + (x - 5) + ',' + (t - 6) + ' ' + (x + 3) + ',' + (t + 10) + '" fill="#6a1f26" stroke="#3a1216"/>';
+  var ft = t - 16 - lvl * 3;
+  s += '<path d="M46 ' + ft + 'v-14" stroke="#1a161e" stroke-width="1.6"/><polygon points="46,' + (ft - 14) + ' 60,' + (ft - 9) + ' 46,' + (ft - 4) + '" fill="' + pc + '"/>';
+  return s;
+}
 function hallSvg(lvl, pc, rid) {
   var s = '', w = 38 + lvl * 8, h = 28 + lvl * 12, x = 46 - w / 2, t = 126 - h;
   if (rid === 'elf') return hallElf(lvl, pc);
+  if (rid === 'dracon') return hallDrake(lvl, pc);
   if (rid === 'orc') {
     s += '<rect x="' + x + '" y="' + t + '" width="' + w + '" height="' + h + '" fill="#6a4a30" stroke="#2b2018"/>';
     for (var pl = 0; pl < w; pl += 6) s += '<path d="M' + (x + pl) + ' ' + t + 'v' + h + '" stroke="#3f2c1c"/>';
@@ -2196,10 +2259,10 @@ function shadeHex(h, f) {
   function m(v) { return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); }
   return '#' + ((1 << 24) | (m(r) << 16) | (m(g) << 8) | m(b)).toString(16).slice(1);
 }
-function cityBack(c, ground, orc, elf) {
+function cityBack(c, ground, orc, elf, dr) {
   var n = c.cell + 3, i;
   function r(k) { var x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
-  var sky = orc ? ['#c9764d', '#efc994'] : elf ? ['#86d3c3', '#e4f5cc'] : ['#86bde9', '#e1efd0'];
+  var sky = dr ? ['#6b3b4a', '#f0a46a'] : orc ? ['#c9764d', '#efc994'] : elf ? ['#86d3c3', '#e4f5cc'] : ['#86bde9', '#e1efd0'];
   var s = '<defs><linearGradient id="mzs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient>' +
     '<linearGradient id="mzg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + shadeHex(ground, 0.16) + '"/><stop offset="1" stop-color="' + shadeHex(ground, -0.2) + '"/></linearGradient>' +
     '<radialGradient id="mzv" cx=".72" cy=".05" r="1"><stop offset="0" stop-color="#fff6d0" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient>' +
@@ -2213,7 +2276,7 @@ function cityBack(c, ground, orc, elf) {
   // soft ground patches
   for (i = 0; i < 26; i++) s += '<ellipse cx="' + Math.round(r(i) * 330) + '" cy="' + Math.round(14 + r(i + 40) * 112) + '" rx="' + Math.round(10 + r(i + 80) * 22) + '" ry="' + Math.round(4 + r(i + 120) * 7) + '" fill="' + shadeHex(ground, (r(i + 160) - 0.5) * 0.3) + '" opacity=".38"/>';
   // the road between the two rows of plots
-  var road = orc ? '#8b6a47' : elf ? '#d8d0ae' : '#cdb98d';
+  var road = dr ? '#5a4a52' : orc ? '#8b6a47' : elf ? '#d8d0ae' : '#cdb98d';
   s += '<path d="M0 59Q80 55 165 60T330 58V73Q250 77 165 72T0 74z" fill="' + shadeHex(road, -0.22) + '"/><path d="M0 60Q80 57 165 62T330 60V72Q250 75 165 70T0 72z" fill="' + road + '"/>';
   for (i = 0; i < 34; i++) s += '<ellipse cx="' + Math.round(r(i + 200) * 326 + 2) + '" cy="' + Math.round(62 + r(i + 240) * 8) + '" rx="' + Math.round(3 + r(i + 280) * 3) + '" ry="' + (1.6 + r(i + 320)) + '" fill="' + shadeHex(road, r(i + 360) > 0.5 ? 0.18 : -0.18) + '" opacity=".6"/>';
   // grass tufts, flowers or bones
@@ -2224,7 +2287,7 @@ function cityBack(c, ground, orc, elf) {
     if (i % 5 === 0) s += orc ? '<path d="M' + gx + ' ' + gy + 'l5-2" stroke="#e8e2d0" stroke-width="1.6" stroke-linecap="round"/>' : '<circle cx="' + (gx + 3) + '" cy="' + (gy - 2) + '" r="1.5" fill="' + ['#fff6c8', '#ffb7c5', '#ffe066', '#cfe6ff'][i % 4] + '"/>';
   }
   s += '<rect width="330" height="150" fill="url(#mzv)" pointer-events="none"/>';
-  s += '<path d="M0 128h330v22H0z" fill="' + (orc ? '#4f3a26' : '#6f5a37') + '"/><path d="M0 134q60-6 100 0t130 0 100 0" stroke="' + (orc ? '#6a5236' : '#8a7348') + '" fill="none" stroke-width="3"/>';
+  s += '<path d="M0 128h330v22H0z" fill="' + (dr ? '#3a2e3a' : orc ? '#4f3a26' : '#6f5a37') + '"/><path d="M0 134q60-6 100 0t130 0 100 0" stroke="' + (orc ? '#6a5236' : '#8a7348') + '" fill="none" stroke-width="3"/>';
   return s;
 }
 function hallDetail(lvl, rid) {
@@ -2258,14 +2321,15 @@ function bDetail(k, L) {
   return s;
 }
 function miniSvg(c) {
-  var rid = G.races[c.side].id, orc = rid === 'orc', elf = rid === 'elf', pc = SIDEPC[c.side], tk = G.terrain[c.cell];
+  var rid = G.races[c.side].id, orc = rid === 'orc', elf = rid === 'elf', dr = rid === 'dracon', pc = SIDEPC[c.side], tk = G.terrain[c.cell];
   var pres = BKEYS.filter(function (k) { return c.b[k] > 0; });
   if (c.job && c.job.kind === 'b' && pres.indexOf(c.job.key) < 0) pres.push(c.job.key);
-  var maxS = c.cap ? 9 : 6, ground = orc ? '#7b6240' : tk === 'forest' ? '#4f7f38' : tk === 'mountain' ? '#7b8068' : tk === 'steppe' ? '#a39a50' : '#5b8a3c';
+  var maxS = c.cap ? 9 : 6, ground = dr ? '#5a4a56' : orc ? '#7b6240' : tk === 'forest' ? '#4f7f38' : tk === 'mountain' ? '#7b8068' : tk === 'steppe' ? '#a39a50' : '#5b8a3c';
   if (orc && tk === 'forest') ground = '#5d6a3a';
   if (elf) ground = tk === 'mountain' ? '#6f9a70' : tk === 'steppe' ? '#9fb25a' : '#4f9a52';
   var s = '<svg class="mini" viewBox="0 0 330 150" role="group" aria-label="Город ' + esc(c.name) + ': ' + pres.length + ' зданий из ' + slotsOf(c) + '">';
-  s += cityBack(c, ground, orc, elf);
+  s += cityBack(c, ground, orc, elf, dr);
+  if (dr) s += '<g fill="#2a2230" opacity=".55"><path d="M20 40l14-26 14 26zM250 36l18-30 18 30z"/></g><g fill="#ff7a2a" opacity=".5"><circle cx="27" cy="34" r="1.6"/><circle cx="262" cy="30" r="1.6"/></g>';
   if (tk === 'forest') s += '<g fill="#1f5a2a" opacity=".55"><path d="M8 40l9-18 9 18zM290 30l9-18 9 18zM300 70l9-18 9 18zM10 90l9-18 9 18z"/></g>';
   else if (tk === 'mountain') s += '<g fill="#555d6e" opacity=".6"><path d="M200 20l22-18 22 18zM268 24l26-22 26 22z"/></g>';
   else if (tk === 'steppe') s += '<g stroke="#8a6f1a" stroke-width="2.4" opacity=".6" fill="none"><path d="M12 30v-8M16 30v-10M20 30v-8M296 20v-8M300 20v-10M304 20v-8"/></g>';
@@ -2417,6 +2481,15 @@ function townSvg(c, l, hd) {
       s += R(41, 46 - hh + 8, 18, hh, '#7a5a34') + R(50, 46 - hh + 8, 9, hh, 'rgba(0,0,0,.2)') + Pa('M38 ' + (54 - hh) + 'L50 ' + (40 - hh) + 'L62 ' + (54 - hh) + 'Z', '', 'sc') +
         Pa('M40 ' + (54 - hh) + 'q-8 -2 -9 -9q5 3 10 3z M60 ' + (54 - hh) + 'q8 -2 9 -9q-5 3 -10 3z', '#efe6d0') + flag(50, 38 - hh);
       for (i = 0; i < 9; i++) { var px = 11 + i * 9.8; s += Pa('M' + (px - 3.5) + ' 56L' + px + ' ' + (41 - (i % 2) * 3) + 'L' + (px + 3.5) + ' 56Z', '#6b4a2a', '', ' stroke="#3b2814" stroke-width=".8"'); }
+    } else if (rid === 'dracon') {
+      var ds = [[20, 46], [80, 46], [33, 40], [67, 40]];
+      for (i = 0; i < Math.min(4, lv + 1); i++) {
+        var dx = ds[i][0], dy = ds[i][1];
+        s += R(dx - 7, dy - 20, 14, 20, '#463d4c') + R(dx, dy - 20, 7, 20, 'rgba(0,0,0,.25)') + Pa('M' + (dx - 9) + ' ' + (dy - 20) + 'L' + dx + ' ' + (dy - 32) + 'L' + (dx + 9) + ' ' + (dy - 20) + 'Z', '#7a2a2e') + R(dx - 1.5, dy - 14, 3, 5, '#ff9a3a');
+      }
+      var dk = 22 + lv * 5;
+      s += R(38, 52 - dk, 24, dk, '#3f3748') + R(50, 52 - dk, 12, dk, 'rgba(0,0,0,.25)') + Pa('M35 ' + (52 - dk) + 'L50 ' + (38 - dk) + 'L65 ' + (52 - dk) + 'Z', '#7a2a2e') +
+        Pa('M36 ' + (52 - dk) + 'q-8 -2 -8 -12q5 4 9 5z M64 ' + (52 - dk) + 'q8 -2 8 -12q-5 4 -9 5z', '#d8cdb8') + R(47, 42, 6, 10, '#140a0a') + C(50, 46, 2, '#ff7a2a') + flag(50, 38 - dk);
     } else if (rid === 'elf') {
       var tr = [[26, 40, 12], [74, 40, 12], [50, 36, 17]];
       for (i = lv > 1 ? 2 : 1; i >= 0; i--) {
@@ -2473,7 +2546,7 @@ function townSvg(c, l, hd) {
 function cellHtml(i) {
   var c = cityAt(G, i), l = lairAt(G, i), hd = holdAt(G, i), cls = 'cell', icon = '', cnt = '', nm = '', lbl, bdg = '', ov = '';
   if (c) {
-    cls += ' o-' + c.side; icon = G.races[c.side].id === 'orc' ? ICONS.orc : G.races[c.side].id === 'elf' ? ICONS.elf : ICONS.city;
+    cls += ' o-' + c.side; icon = ICONS[G.races[c.side].id] || ICONS.city;
     if (c.ready) { cnt = tot(cityUnits(c)); nm = c.name + ' · ' + c.lvl; if (c.cap) cls += ' cap'; } else { cnt = '…'; nm = 'строится'; }
     lbl = 'Город ' + c.name + (c.cap ? ', столица' : '');
     if (c.side === 'p' && c.ready) {
@@ -2513,7 +2586,7 @@ function jobBlock(c) {
 function heroBlock(c) {
   var hr = G.hero.p, R = G.races.p, L = hr.lvl, h = '<div class="cat">Герой · ' + R.hero + '</div>';
   var nx = HERO_XP[L] === undefined ? null : HERO_XP[L];
-  var skill = R.id === 'human' ? 'Паладин: пока он стоит в городе, оборона города +' + Math.round(4 + 5 * L) + '%.' : 'Вождь: в атаке на вражеские города бьёт сильнее (+' + Math.round(4 * L) + '%).';
+  var skill = R.id === 'human' ? 'Паладин: пока он стоит в городе, оборона города +' + Math.round(4 + 5 * L) + '%.' : R.id === 'dracon' ? 'Драконий князь: ведёт армию в бой и растёт с каждым походом.' : 'Вождь: в атаке на вражеские города бьёт сильнее (+' + Math.round(4 * L) + '%).';
   var perks = '<span class="ds">Уровень ' + L + (nx ? ' · опыт ' + hr.xp + ' из ' + nx : ' · максимум') + '. В походе: атака +' + Math.round(((1.10 + 0.04 * L) * (1 + 0.04 * hr.arts.length) - 1) * 100) + '%, добыча +' + Math.round(((1.1 + 0.03 * L) * (1 + 0.03 * hr.arts.length) - 1) * 100) + '%, идёт на ' + Math.round((1 - heroSpeed(G, 'p')) * 100) + '% быстрее. ' + skill + ' Опыт даёт в основном борьба с противником, нейтралы дают совсем немного.' + (hr.arts.length ? ' Артефакты (' + hr.arts.length + '): ' + hr.arts.map(function (a) { return a + (ART_SPEED[a] ? ' (скорость)' : ''); }).join(', ') + '.' : ' Артефакты падают с полководцев и стражей руин.') + ' Если армия с героем проиграет, герой падает и воскресает только в столице.</span>';
   if (hr.job) {
     h += '<div class="job"><div class="jl"><span>' + (hr.job.kind === 'hire' ? 'Герой собирается' : 'Герой воскресает') + '</span><span class="tnum" data-t="hero:0"></span></div><div class="bar"><i data-bar="hero:0"></i></div></div>';
@@ -3073,6 +3146,7 @@ var ACH = [
   { id: 'hard', n: 'Железная воля', d: 'Победите на тяжёлом уровне', t: function () { return !!G.over && G.over.winner === 'p' && G.diffId === 'hard'; } },
   { id: 'w_human', n: 'Королевский дом', d: 'Победите за людей', t: function () { return !!G.over && G.over.winner === 'p' && G.races.p.id === 'human'; } },
   { id: 'w_orc', n: 'Вождь орды', d: 'Победите за орков', t: function () { return !!G.over && G.over.winner === 'p' && G.races.p.id === 'orc'; } },
+  { id: 'w_dracon', n: 'Чешуйчатый престол', d: 'Победите за драконидов', t: function () { return !!G.over && G.over.winner === 'p' && G.races.p.id === 'dracon'; } },
   { id: 'w_elf', n: 'Дитя леса', d: 'Победите за эльфов', t: function () { return !!G.over && G.over.winner === 'p' && G.races.p.id === 'elf'; } }
 ];
 function achLoad() { try { return JSON.parse(pref('mz3-ach') || '{}') || {}; } catch (e) { return {}; } }
@@ -3568,6 +3642,7 @@ function showOver() {
   if (!net.role) try { localStorage.removeItem('mz3-save'); } catch (e) {}
   checkAch();
   $('over-title').textContent = t;
+  $('over-chron').textContent = mi && win && mi.chron ? mi.chron : ''; $('over-chron').hidden = !$('over-chron').textContent;
   $('over-text').textContent = d + ' Прошло ' + mmss(G.t) + ' игрового времени.' + (stars ? ' Звёзды: ' + '★★★'.slice(0, stars) + '☆☆☆'.slice(0, 3 - stars) : '');
   var os = $('over-stats'); if (os) { try { os.innerHTML = statsTable(); } catch (e) { os.innerHTML = ''; } }
   $('over').hidden = false;
@@ -3652,7 +3727,7 @@ function campOpen(i) { return i === 0 || !!campLoad().done[MISSIONS[i - 1].id]; 
 function hideAllMenus() { ['start', 'modes', 'obj', 'menu', 'camp', 'brief', 'sett', 'ach', 'join', 'lobby'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; }); }
 function renderMenu() {
   var d = campLoad(), n = MISSIONS.filter(function (m) { return d.done[m.id]; }).length;
-  $('m-camp-s').textContent = n ? 'Пройдено ' + n + ' из ' + MISSIONS.length + '. Продолжить путь к Цитадели.' : '6 миссий: начните с короткого обучения.';
+  $('m-camp-s').textContent = n ? 'Пройдено ' + n + ' из ' + MISSIONS.length + '. Продолжить путь к Цитадели.' : '9 миссий: начните с короткого обучения.';
   $('cont').hidden = !loadSave();
 }
 function renderCamp() {
