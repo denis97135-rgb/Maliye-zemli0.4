@@ -270,6 +270,8 @@ body.dlg-open { padding-bottom: 55vh; }
   :root:not([data-theme="light"]) .cell .cnt { background: rgba(14,20,30,.82); color: var(--fg); }
   :root:not([data-theme="light"]) .cell .nm { background: rgba(14,20,30,.6); }
 }
+@keyframes citpulse { from { box-shadow: 0 0 0 2px #7a0f12, 0 0 10px #ff2a1a66; } to { box-shadow: 0 0 0 2px #d11f1f, 0 0 22px #ff2a1acc; } }
+.cell.cit { animation: citpulse 1.4s ease-in-out infinite alternate; color: #ff6a5a; }
 .cell .tmini { display: none; }
 .cell.o-p { --ow: var(--p); } .cell.o-e { --ow: var(--e); } .cell.o-f { --ow: var(--f); }
 .cell .sc { fill: var(--ow, var(--n)); }
@@ -458,6 +460,10 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         <strong>1 × 1 × 1</strong>
         <span>Трое игроков, каждый сам за себя: воюют все со всеми.</span>
       </button>
+      <button class="race" type="button" data-play="citadel">
+        <strong>Цитадель</strong>
+        <span>1 × 1 против бота: в центре карты тёмная крепость с растущим гарнизоном. Кто первым возьмёт её штурмом, тот побеждает. Столицы разрушить нельзя.</span>
+      </button>
       <button class="race" type="button" data-play="pvp">
         <strong>С другом (PvP)</strong>
         <span>1 × 1 против живого игрока: вы получите ссылку, друг откроет её и подключится к вашей партии.</span>
@@ -466,6 +472,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Новый режим «Цитадель»: в центре карты тёмная крепость, гарнизон которой растёт каждую секунду. Кто первым возьмёт её штурмом, тот побеждает. Столицы разрушить нельзя. Можно играть против бота и с другом (галочка в лобби).</li>
+        <li>Нейтральные полководцы: с 5-й волны каждая следующая сильнее предыдущей ещё примерно на 13% (5-я ×1,15, 8-я ×1,54, 10-я ×1,8 к обычной силе). 10-я волна теперь очень тяжёлая.</li>
         <li>Боты умнее: если в цель их похода пришло подкрепление и победа уже невозможна, они разворачивают армию. Добыча ботов: лёгкий ×0,9, обычный ×1,1, тяжёлый ×1,3.</li>
         <li>Город стал детальнее: фон с дорогой и травой, свет и тени у зданий, окна, факелы, дым кузницы и другие мелочи.</li>
         <li>В PvP скорость и пауза общие: по умолчанию 1×. Если один игрок нажал другую скорость или паузу, у друга эта кнопка мигает 10 секунд; нажмёт её, и изменение вступит в силу, иначе скорость не изменится.</li>
@@ -500,6 +508,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <h2>Игра с другом</h2>
     <p id="lobby-st">Готовим ссылку…</p>
     <input class="linkbox" id="lobby-link" readonly aria-label="Ссылка для друга" value="">
+    <label class="small" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="lobby-cit"> Режим «Цитадель»: победит тот, кто первым возьмёт крепость в центре (столицы разрушить нельзя)</label>
     <div class="xrow"><button class="btn primary" id="lobby-copy" type="button">Скопировать ссылку</button><button class="btn" id="lobby-share" type="button" hidden>Поделиться</button></div>
     <p class="small muted">Отправьте ссылку другу. Как только он откроет её и выберет расу, партия начнётся сама. Партию считает ваше устройство: не закрывайте эту вкладку и держите её открытой. Если друг отключится, его город возьмёт на себя бот, пока друг не вернётся по той же ссылке.</p>
     <button class="linkbtn" id="lobby-cancel" type="button">Отмена</button>
@@ -621,8 +630,11 @@ var UNITS = {
 var LAIRS = {
   ruins: { name: 'Руины',   mon: ['Скелеты', 'Призраки', 'Лич'],       share: { g: 0.6, w: 0.15, i: 0.25 } },
   den:   { name: 'Логово',  mon: ['Волки', 'Огры', 'Вожак стаи'],      share: { g: 0.3, w: 0.55, i: 0.15 } },
-  cave:  { name: 'Пещера',  mon: ['Гоблины', 'Тролли', 'Дракон'],      share: { g: 0.3, w: 0.15, i: 0.55 } }
+  cave:  { name: 'Пещера',  mon: ['Гоблины', 'Тролли', 'Дракон'],      share: { g: 0.3, w: 0.15, i: 0.55 } },
+  citadel: { name: 'Цитадель', mon: ['Стража тьмы', 'Рыцари скверны', 'Повелитель тьмы'], share: { g: 0.3, w: 0.3, i: 0.4 } }
 };
+/* citadel mode: a fortress in the centre, its garrison grows by rate per second; whoever storms it wins */
+var CIT = { P0: 80, rate: 0.16 };
 var HOLDS = {
   gold:   { name: 'Золотой рудник', res: 'g', rate: 1.5, mul: 1.0 },
   lumber: { name: 'Лесозаготовка',  res: 'w', rate: 2.4, mul: 1.0 },
@@ -732,7 +744,7 @@ function rates(g, side) {
 }
 function capOf(g, side) { return 500 + 500 * sumB(g, side, 'store'); }
 function exRate(g, side) { var m = maxB(g, side, 'mkt'); return m > 0 ? 0.55 + 0.1 * m : 0; }
-function lairMon(l) { return l.boss ? 'Страж руин' : monName(l.type, l.P0); }
+function lairMon(l) { return l.cit ? 'Повелитель тьмы' : l.boss ? 'Страж руин' : monName(l.type, l.P0); }
 function grantArt(g, side) {
   var h = g.hero[side];
   if (!h.arts) h.arts = [];
@@ -970,7 +982,7 @@ function addLair(g, cell, type, P) {
 function mkHero() { return { st: 'none', city: null, rest: 0, job: null, lvl: 1, xp: 0, arts: [] }; }
 function newGame(pr, er, diff, mode, fr) {
   var three = mode === 'ally' || mode === 'ffa', sides = three ? ['p', 'e', 'f'] : ['p', 'e'];
-  var g = { mode: three ? mode : 'duel', sides: sides, dead: {}, terrain: genTerrain(), diffId: diff || 'normal', tech: {}, up: {}, fjob: {}, bosses: [], bossWave: 0, nextBoss: 270 + Math.random() * 40, nextEvent: 200 + Math.random() * 60, fx: { all: null, w: null, i: null }, t: 0,
+  var g = { cit: mode === 'citadel', mode: three ? mode : 'duel', sides: sides, dead: {}, terrain: genTerrain(), diffId: diff || 'normal', tech: {}, up: {}, fjob: {}, bosses: [], bossWave: 0, nextBoss: 270 + Math.random() * 40, nextEvent: 200 + Math.random() * 60, fx: { all: null, w: null, i: null }, t: 0,
     races: { p: RACES[pr], e: RACES[er] }, res: {}, cities: [], armies: [], lairs: [], holds: [], hero: {}, nid: 1, nextLair: 40, nextHold: 60, aiT: {}, reserve: {}, over: null, ev: [], stats: {} };
   if (three) g.races.f = RACES[fr || er];
   sides.forEach(function (s) {
@@ -985,7 +997,7 @@ function newGame(pr, er, diff, mode, fr) {
   addLair(g, idx(3, 1), 'den', 5.5);
   if (three) addLair(g, idx(3, 3), 'den', 5.5); else addLair(g, idx(3, 4), 'cave', 8);
   addLair(g, idx(1, 0), 'cave', 8);
-  addLair(g, idx(2, 2), 'ruins', 16);
+  if (g.cit) addLair(g, idx(2, 2), 'citadel', CIT.P0).cit = true; else addLair(g, idx(2, 2), 'ruins', 16);
   return g;
 }
 
@@ -1170,6 +1182,7 @@ function targetInfo(g, side, cell) {
   if (c && c.side !== side) {
     if (friend(g, side, c.side)) return null;
     if (!c.ready || c.guard > 0) return null;
+    if (g.cit) return { kind: 'city', modes: ['plunder'], lock: '' };
     var modes = ['plunder'], lock = '';
     if (c.cap) {
       var why = capitalLock(g, c.side);
@@ -1298,6 +1311,7 @@ function arrive(g, a) {
       RES.forEach(function (k) { a.loot[k] += lt[k]; });
       var ab0 = tot(a.u); a.u = survive(g, a, r.ratio); stat(g, side, 'lost', ab0 - tot(a.u)); stat(g, side, 'atkW'); stat(g, side, 'lairs');
       g.lairs.splice(g.lairs.indexOf(lair), 1);
+      if (lair.cit) { ev(g, side, (side === 'p' ? 'Вы взяли Цитадель!' : 'Противник взял Цитадель!')); g.over = { winner: side, reason: 'citadel', side: side }; }
       if (a.hero) addXp(g, side, lair.boss ? 8 : 3);
       if (lair.boss) grantArt(g, side);
       ev(g, side, who + ' разгромила: ' + nm + '. Добыча: ' + lootText(lt));
@@ -1389,7 +1403,7 @@ function freeCells(g) {
   return free;
 }
 function spawnLair(g) {
-  if (g.lairs.length >= (g.sides.length > 2 ? 6 : 5)) return;
+  if (g.lairs.length >= (g.sides.length > 2 ? 6 : 5) + (g.cit ? 1 : 0)) return;
   var free = freeCells(g);
   if (!free.length) return;
   var cell = free[Math.floor(Math.random() * free.length)];
@@ -1527,8 +1541,9 @@ function bossPos(b) {
 function bossFor(g, side) { for (var i = 0; i < g.bosses.length; i++) if (g.bosses[i].side === side && !g.bosses[i].dead) return g.bosses[i]; return null; }
 function capDefense(g, cap) { return calc(g, { side: other(cap.side), u: emptyU(), hero: false, nosiege: true }, { city: cap }).d; }
 /* from the 5th wave on the neutral warlords are stronger by BOSS_LATE.mul */
-var BOSS_LATE = { from: 5, mul: 1.15 };
-function bossPower(g, t, side, wave) { return (29 + 0.12 * t) * (side !== 'p' ? DIFFS[g.diffId].boss : 1) * ((wave || g.bossWave) >= BOSS_LATE.from ? BOSS_LATE.mul : 1); }
+var BOSS_LATE = { from: 5, mul: 1.15, step: 0.13 };
+function bossLate(w) { return w >= BOSS_LATE.from ? BOSS_LATE.mul + BOSS_LATE.step * (w - BOSS_LATE.from) : 1; }
+function bossPower(g, t, side, wave) { return (29 + 0.12 * t) * (side !== 'p' ? DIFFS[g.diffId].boss : 1) * bossLate(wave || g.bossWave); }
 function spawnBosses(g) {
   g.bossWave++;
   g.sides.forEach(function (side, k) {
@@ -1547,6 +1562,7 @@ function spawnBosses(g) {
   });
 }
 function updateBosses(g, dt) {
+  if (g.cit) g.lairs.forEach(function (l) { if (l.cit) l.P += CIT.rate * dt; });
   g.nextBoss -= dt;
   if (g.nextBoss <= 0 && !g.bosses.length) { spawnBosses(g); g.nextBoss = 380 + Math.random() * 140; }
   g.bosses.slice().sort(function () { return Math.random() - 0.5; }).forEach(function (b) {
@@ -1696,6 +1712,7 @@ function aiAttack(g, side) {
     }
     g.lairs.forEach(function (l) {
       var d = dist(c.cell, l.cell);
+      if (l.cit) { consider(l.cell, 3e6 - 1000 * d, dd.margin, 'fight', true); return; }
       if (d > 4) return;
       consider(l.cell, lootValue(l) / (d * SPC * 2 + 25), 1.3, 'fight', l.P > 14);
     });
@@ -1841,10 +1858,11 @@ var ICONS = {
   cave: '<path d="M3 19l6-10 4 6 2-3 6 7z"/><circle cx="9" cy="16" r="1"/>',
   gold: '<circle cx="12" cy="12" r="7.5"/><path d="M12 7.5v9M9.5 10c0-1.4 5-1.4 5 0s-5 1.2-5 2.6 5 1.4 5 0"/>',
   lumber: '<path d="M12 20v-5M12 3l5 6h-3l4 5H6l4-5H7z"/>',
-  tunnel: '<path d="M4 20c0-8 4-12 8-12s8 4 8 12M9 20v-5a3 3 0 0 1 6 0v5M12 4V2"/>'
+  tunnel: '<path d="M4 20c0-8 4-12 8-12s8 4 8 12M9 20v-5a3 3 0 0 1 6 0v5M12 4V2"/>',
+  citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '5.0';
+var NEWS_VER = '5.2';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2274,6 +2292,13 @@ function townSvg(c, l, hd) {
     s += R(14, 40, 14, 14, '#a8a396') + R(14, 40, 7, 14, 'rgba(0,0,0,.14)') + R(34, 26, 10, 28, '#b3ae9f') + R(39, 26, 5, 28, 'rgba(0,0,0,.14)') + Pa('M32 26h14l-2 -4h-4l-2 3h-4z', '#b3ae9f') +
       Pa('M56 54v-20a10 10 0 0 1 20 0v20z', '#a29d8f') + Pa('M61 54v-17a5 5 0 0 1 10 0v17z', '#2b2a30') + R(80, 44, 10, 10, '#aaa596') + Pa('M10 54q10 -6 20 0z M72 54q8 -5 18 0z', '#7e7a6f') + Pa('M14 40q4 -4 8 0z M34 26q4 -3 6 0z', '#5f9a4c') +
       C(48, 20, 5, 'rgba(170,215,255,.45)') + C(46, 19, 1.2, '#1b2a3a') + C(50, 19, 1.2, '#1b2a3a');
+  } else if (l && l.type === 'citadel') {
+    s += '<ellipse cx="50" cy="40" rx="46" ry="26" fill="#ff2a1a" opacity=".16"/>' + R(34, 18, 32, 38, '#2b2433') + R(50, 18, 16, 38, 'rgba(0,0,0,.35)') + R(14, 28, 16, 28, '#241d2b') + R(70, 28, 16, 28, '#241d2b') + R(18, 12, 8, 4, '#241d2b') +
+      Pa('M12 28L22 8L32 28z M68 28L78 8L88 28z M32 18L50 -2L68 18z', '#14101a') + Pa('M22 8L32 28H22z M78 8L88 28H78z M50 -2L68 18H50z', 'rgba(255,255,255,.07)') +
+      Pa('M42 56v-14a8 8 0 0 1 16 0v14z', '#0b0710') + Pa('M44 56v-12a6 6 0 0 1 12 0v12z', '#a3150f', '', ' opacity=".75"') + C(50, 33, 6, '#e9e2d0') + C(47.5, 32.5, 1.6, '#12060a') + C(52.5, 32.5, 1.6, '#12060a') + R(48, 36, 4, 2.5, '#12060a') +
+      C(22, 38, 2, '#ff3b2a') + C(78, 38, 2, '#ff3b2a') + C(45, 24, 1.6, '#ff3b2a') + C(55, 24, 1.6, '#ff3b2a') + R(10, 56, 80, 3, '#1a1420');
+    for (i = 0; i < 9; i++) s += Pa('M' + (8 + i * 10) + ' 57l3-9l3 9z', '#0e0a13');
+    s += Pa('M50 -2v-8', '', '', ' stroke="#3a2a22" stroke-width="1.4"') + Pa('M50 -10l10 3l-10 3z', '#a3150f');
   } else if (l && l.type === 'den') {
     s += Pa('M6 56Q10 20 50 18Q90 20 94 56z', '#5a5548') + Pa('M50 18Q90 20 94 56H50z', 'rgba(0,0,0,.2)') + Pa('M32 56v-12a18 14 0 0 1 36 0v12z', '#14110d') +
       C(44, 48, 1.8, '#ffd24a') + C(56, 48, 1.8, '#ffd24a') + Pa('M12 52l10 -2 4 5z M76 54l10 -3 4 3z', '#e9e4d3') + Pa('M20 30q6 -8 12 -2q-6 0 -12 2z', '#7d9b52') + Pa('M70 26q6 -8 12 -2q-6 0 -12 2z', '#6b8b44');
@@ -2306,8 +2331,8 @@ function cellHtml(i) {
       if (c.train.length) { bdg += '<span class="bdg bd-q" title="Войск в заказе"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L18 6M14 6h4v4M5 14l5 5"/></svg>' + c.train.length + '</span>'; lbl += ', в заказе войск: ' + c.train.length; }
     }
   } else if (l) {
-    cls += ' lair'; icon = ICONS[l.type]; cnt = Math.round(l.P); nm = lairMon(l);
-    ov = 'rgba(120,28,22,.34)'; bdg += '<span class="bdg bd-l" title="Монстры"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3z"/><circle cx="9.5" cy="11" r="1.3" fill="currentColor"/><circle cx="14.5" cy="11" r="1.3" fill="currentColor"/></svg></span>';
+    cls += ' lair' + (l.cit ? ' cit' : ''); icon = ICONS[l.type]; cnt = Math.round(l.P); nm = lairMon(l);
+    ov = l.cit ? 'rgba(50,0,24,.55)' : 'rgba(120,28,22,.34)'; bdg += '<span class="bdg bd-l" title="Монстры"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3z"/><circle cx="9.5" cy="11" r="1.3" fill="currentColor"/><circle cx="14.5" cy="11" r="1.3" fill="currentColor"/></svg></span>';
     lbl = 'Монстры: ' + LAIRS[l.type].name + ', ' + nm + ', сила ' + Math.round(l.P);
   } else if (hd) {
     var d = HOLDS[hd.kind];
@@ -2629,7 +2654,7 @@ function panelTarget(i) {
   if (l) {
     var lt = lootOf(l);
     h += '<div class="sel-head"><strong>' + LAIRS[l.type].name + ' ' + cellName(i) + '</strong><span>' + lairMon(l) + (l.boss ? ' · босс' : '') + ', сила ' + fmt1(l.P) + '</span></div>';
-    h += '<p>Добыча: <span class="cost" style="display:inline-flex">' + costChips(lt) + '</span></p>';
+    if (l.cit) h += '<p class="small"><b>Цитадель тьмы.</b> Кто первым возьмёт её штурмом, тот побеждает. Гарнизон растёт каждую секунду, и каждый поражённый отряд лишь ненадолго ослабляет его.</p>'; else h += '<p>Добыча: <span class="cost" style="display:inline-flex">' + costChips(lt) + '</span></p>';
     if (l.boss) h += '<p class="small">Босс. Победа над ним даёт артефакт вашему герою: навсегда +4% к атаке и +3% к добыче героя.</p>';
   } else if (hd) {
     var d = HOLDS[hd.kind];
@@ -2838,7 +2863,7 @@ function renderTools() {
   $('hnt').textContent = 'Подсказки'; $('hnt').className = 'linkbtn' + (ui.hints ? '' : ' off');
   document.querySelectorAll('[data-diff]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-diff') === ui.diff)); });
     var pd = $('play-desc');
-  if (pd) pd.textContent = 'Режим: ' + { duel: '1 × 1', ally: '1 × 2, боты в союзе', ffa: '1 × 1 × 1, каждый за себя', pvp: 'PvP: 1 × 1 против друга по ссылке' }[ui.play];
+  if (pd) pd.textContent = 'Режим: ' + { duel: '1 × 1', ally: '1 × 2, боты в союзе', ffa: '1 × 1 × 1, каждый за себя', citadel: 'Цитадель: захватите тёмную крепость в центре раньше соперника', pvp: 'PvP: 1 × 1 против друга по ссылке' }[ui.play];
   var db = $('diff-box'); if (db) db.hidden = ui.play === 'pvp';
   $('cont').hidden = !loadSave();
   try { window.scrollTo(0, 0); } catch (e) {}
@@ -3101,8 +3126,8 @@ function netHostMsg(m) {
   if (m.t === 'hello') {
     if (!RACES[m.race]) return;
     if (!G || !G.pvp) {
-      G = newGame(net.hostRace, m.race, 'pvp', 'duel'); G.pvp = true; G.spd = 1; G.vote = null; net.away = false; net.needTerrain = true; net.evq = []; net.lastSnap = 0;
-      enterGame('Партия с другом началась. Чтобы победить, разрушьте все города друга, а затем его столицу.');
+      G = newGame(net.hostRace, m.race, 'pvp', $('lobby-cit') && $('lobby-cit').checked ? 'citadel' : 'duel'); G.pvp = true; G.spd = 1; G.vote = null; net.away = false; net.needTerrain = true; net.evq = []; net.lastSnap = 0;
+      enterGame(G.cit ? 'Партия с другом: кто первым возьмёт штурмом Цитадель тьмы в центре карты (C3), тот победил. Столицы разрушить нельзя.' : 'Партия с другом началась. Чтобы победить, разрушьте все города друга, а затем его столицу.');
     } else { net.needTerrain = true; net.lastSnap = 0; netAway(false); }
   } else if (m.t === 'cmd') netCmd(m);
   else if (m.t === 'spd') { pvpSpeed(G, 'e', m.to); net.lastSnap = 0; }
@@ -3180,7 +3205,7 @@ function startGame(race) {
   netClose();
   var foes = Object.keys(RACES).filter(function (x) { return x !== race; }).sort(function () { return Math.random() - 0.5; });
   G = newGame(race, foes[0], ui.diff, ui.play, foes[1]);
-  enterGame(G.mode === 'duel' ? 'Начните с лесопилки, рынка и казарм. Чтобы победить, разрушьте все города врага, а затем его столицу.'
+  enterGame(G.cit ? 'Захватите Цитадель тьмы в центре карты (C3): это победа. Её гарнизон растёт каждую секунду, медлить нельзя. Столицы разрушить нельзя.' : G.mode === 'duel' ? 'Начните с лесопилки, рынка и казарм. Чтобы победить, разрушьте все города врага, а затем его столицу.'
     : G.mode === 'ally' ? 'Красные и бирюзовые в союзе и воюют только с вами. Чтобы победить, уничтожьте столицы обоих.'
     : 'Красные и бирюзовые воюют со всеми, в том числе друг с другом. Победите, когда останетесь одни.');
 }
@@ -3342,7 +3367,10 @@ function statsTable() {
 }
 function showOver() {
   var o = G.over, t, d, win = o.winner === 'p', three = G.mode !== 'duel';
-  if (o.reason === 'boss') {
+  if (o.reason === 'citadel') {
+    if (win) { t = 'Победа'; d = 'Вы взяли штурмом Цитадель тьмы раньше противника.'; }
+    else { t = 'Поражение'; d = 'Противник первым взял Цитадель тьмы.'; }
+  } else if (o.reason === 'boss') {
     if (win) { t = 'Победа'; d = 'Нейтральный полководец разрушил столицу противника, а ваша выстояла.'; }
     else { t = 'Поражение'; d = 'Нейтральный полководец разрушил вашу столицу. В следующий раз держите больше войск, стройте стены и башни.'; }
   } else if (win) { t = 'Победа'; d = three ? 'Вы уничтожили столицы обоих противников.' : 'Вы уничтожили вражескую столицу.'; }
@@ -3447,7 +3475,7 @@ document.addEventListener('pointerup', function () { setTimeout(function () { ui
 document.addEventListener('pointercancel', function () { ui.pressing = false; });
 
 ui.sound = pref('mz3-snd') !== '0'; ui.hints = pref('mz3-hint') !== '0';
-ui.play = pref('mz3-play'); if (['duel', 'ally', 'ffa'].indexOf(ui.play) < 0) ui.play = 'duel';
+ui.play = pref('mz3-play'); if (['duel', 'ally', 'ffa', 'citadel'].indexOf(ui.play) < 0) ui.play = 'duel';
 $('ri-g').innerHTML = ICONS.gold; $('ri-w').innerHTML = ICONS.lumber; $('ri-i').innerHTML = ICONS.tunnel;
 G = newGame('human', 'orc');
 selectCell(ownCities(G, 'p')[0].cell);
