@@ -1292,10 +1292,10 @@ function mkHero(kind) { var b = []; for (var i = 0; i < BAG_SIZE; i++) b.push(nu
 var MISSIONS = [
   { id: 'tut', name: 'Первые шаги', race: 'human', foe: 'orc', mode: 'duel', diff: 'easy', goal: 'tut', tut: true,
     story: 'Малые земли остались от великого материка, расколотого Старой войной. Здесь три народа и одна заповедь: пока стоят стены, живёт и страна. Старый маршал Хэльвар ведёт вас к карте: «Сначала хозяйство, потом войско, потом поход».',
-    goalText: 'Разорить логово зверей у дороги.',
-    cond: ['Враг мирный и не нападает', 'Нейтральных полководцев нет', 'Подсказки подсвечивают нужные кнопки'],
-    opts: { hero: 'anselm', passive: true, noBoss: true, res: { g: 500, w: 500, i: 150 }, denP: 3 }, star: { t: 'none' },
-    win: 'Логово разорено. Маршал кивает: «Теперь вы умеете главное. Но звери пришли не сами: что-то гонит их из центра земель».' },
+    goalText: 'Разорить три логова зверей возле столицы.',
+    cond: ['Враг мирный и не нападает', 'Нейтральных полководцев нет', 'Три логова рядом, каждое сильнее прежнего: первое можно взять сразу, для последнего нужен отстроенный город', 'Подсказки подсвечивают нужные кнопки'],
+    opts: { hero: 'anselm', passive: true, noBoss: true, res: { g: 500, w: 500, i: 150 }, tutP: [4, 22, 60] }, star: { t: 'none' },
+    win: 'Логова разорены. Маршал кивает: «Теперь вы умеете главное. Но звери пришли не сами: что-то гонит их из центра земель».' },
   { id: 'watch', name: 'Дозор на границе', race: 'human', foe: 'orc', mode: 'duel', diff: 'easy', goal: 'kill',
     story: 'Орки Грок-Хара тревожат границу, и король ждёт беды. Разведчики принесли из ущелья чёрный чешуйчатый осколок, холодный даже на солнце. Приказ короля прост: разрушить орочью столицу, пока она не собрала войско.',
     goalText: 'Разрушить столицу орков.',
@@ -1391,7 +1391,7 @@ function missionCheck(g) {
     if (m.lastBoss) { g.noBoss = true; if (g.bosses.some(function (b) { return b.side === 'p' && !b.dead; })) return; }
     g.over = { winner: 'p', reason: 'mission', side: 'e' };
   }
-  else if (m.goal === 'tut' && g.stats.p.lairs >= 1) g.over = { winner: 'p', reason: 'mission', side: 'e' };
+  else if (m.goal === 'tut' && (m.tutLairs ? !g.lairs.some(function (l) { return m.tutLairs.indexOf(l.cell) >= 0; }) : g.stats.p.lairs >= 1)) g.over = { winner: 'p', reason: 'mission', side: 'e' };
 }
 function newGame(pr, er, diff, mode, fr, cit, mis) {
   var three = mode === 'ally' || mode === 'ffa', sides = three ? ['p', 'e', 'f'] : ['p', 'e'];
@@ -1425,6 +1425,21 @@ function newGame(pr, er, diff, mode, fr, cit, mis) {
     if (o.passive) g.passive = true;
     if (o.citRate) g.citRate = o.citRate;
     if (o.denP) g.lairs.forEach(function (l) { if (l.type === 'den') l.P = o.denP; });
+    /* tutorial: three lairs within 3 cells of the capital, each stronger than the last; all three must fall */
+    if (o.tutP) {
+      var tc = capitalOf(g, 'p'), near = g.lairs.slice().sort(function (a, b) { return dist(a.cell, tc.cell) - dist(b.cell, tc.cell); }).slice(0, o.tutP.length);
+      var busy = function (cell) { return cell === tc.cell || cityAt(g, cell) || holdAt(g, cell) || lairAt(g, cell); };
+      near.forEach(function (l, k) {
+        if (dist(l.cell, tc.cell) > 3) {
+          var free = []; for (var cc = 0; cc < TOTAL; cc++) if (!busy(cc) && dist(cc, tc.cell) <= 3 && dist(cc, tc.cell) >= 2) free.push(cc);
+          free.sort(function (a, b) { return dist(b, tc.cell) - dist(a, tc.cell); });
+          if (free.length) l.cell = free[0];
+        }
+      });
+      near.sort(function (a, b) { return dist(a.cell, tc.cell) - dist(b.cell, tc.cell); });
+      near.forEach(function (l, k) { l.P = o.tutP[k]; });
+      g.mission.tutLairs = near.map(function (l) { return l.cell; });
+    }
   }
   return g;
 }
@@ -3475,7 +3490,8 @@ function hintText() {
 }
 function freeSlotSel(c) { var n = freeSlot(c); return n >= 0 ? '#panel [data-act="slot"][data-n="' + n + '"]' : '.none'; }
 function tutLair(c) {
-  var best = null;
+  var best = null, tl = G.mission && G.mission.tutLairs;
+  if (tl) { for (var i = 0; i < tl.length; i++) { var l0 = lairAt(G, tl[i]); if (l0) return l0; } return null; }
   G.lairs.forEach(function (l) { if (l.type === 'den' && (!best || dist(l.cell, c.cell) < dist(best.cell, c.cell))) best = l; });
   return best;
 }
@@ -3484,7 +3500,7 @@ var TUT = [
   { hl: function (c) { return [freeSlotSel(c), '[data-act="build"][data-k="mkt"]']; }, text: function (c) { return c.job ? 'Рынок строится. Подождите немного.' : 'Теперь «Рынок»: он даёт золото и меняет ресурсы.'; }, done: function (c) { return c.b.mkt > 0; } },
   { hl: function (c) { return [freeSlotSel(c), '[data-act="build"][data-k="barr"]']; }, text: function (c) { return c.job ? 'Казармы строятся. Подождите немного.' : 'И «Казармы»: без них воинов не набрать.'; }, done: function (c) { return c.b.barr > 0; } },
   { hl: function () { return ['[data-act="train"][data-u="sp"]']; }, text: 'Наберите копейщиков кнопкой «+» в блоке воинов под картинкой города. Они дёшевые и крепкие.', done: function (c) { return c.train.length > 0 || G.stats.p.trained > 0; } },
-  { hl: function (c) { var l = tutLair(c); return l ? ['.cell[data-i="' + l.cell + '"]'] : []; }, text: 'Нажмите на подсвеченное логово зверей на карте: оно самое слабое.', done: function (c) { var l = tutLair(c); return !!l && ui.sel === l.cell; } },
+  { hl: function (c) { var l = tutLair(c); return l ? ['.cell[data-i="' + l.cell + '"]'] : []; }, text: function (c) { var l = tutLair(c), all = G.mission.tutLairs || [], left = all.filter(function (x) { return lairAt(G, x); }).length, k = all.length - left + 1, pow = tot(c.g); return l ? 'Логово ' + k + ' из ' + all.length + ', сила около ' + Math.round(l.P) + '. Нажмите на подсвеченное логово на карте. ' + (pow > l.P ? 'В городе ' + pow + ' воинов, этого хватит.' : 'В городе ' + pow + ' воинов: сначала наберите больше, постройте кузницу и конюшню, улучшайте казармы.') : ''; }, done: function (c) { var l = tutLair(c); return !!l && ui.sel === l.cell; } },
   { hl: function () { return ['[data-act="send"]']; }, text: 'Отправьте армию кнопкой «В бой». Добыча приходит, когда армия вернётся домой.', done: function () { return G.armies.some(function (a) { return a.side === 'p'; }); } },
   { hl: function () { return []; }, text: 'Армия в пути. Подождите её победу, при необходимости ускорьте время кнопкой 4×.', done: function () { return false; } }
 ];
@@ -3495,7 +3511,7 @@ function tutStep() {
   while (G.mission.tutStep < TUT.length - 1 && TUT[G.mission.tutStep].done(cap)) G.mission.tutStep++;
   var s = G.mission.tutStep, st = TUT[s];
   if (s <= 3 && ui.sel !== cap.cell) st = { hl: function (c) { return ['.cell[data-i="' + c.cell + '"]']; }, text: 'Нажмите на свою столицу на карте, чтобы открыть город.' };
-  else if ((s === 5 || s === 4) && !(tutLair(cap) && ui.sel === tutLair(cap).cell) && !G.armies.some(function (a) { return a.side === 'p'; })) st = TUT[4];
+  else if (s >= 4) { var out = G.armies.some(function (a) { return a.side === 'p'; }), tl = tutLair(cap); st = out ? TUT[6] : (tl && ui.sel === tl.cell) ? TUT[5] : TUT[4]; }
   return { cap: cap, st: st, n: s + 1 };
 }
 function renderHint() {
