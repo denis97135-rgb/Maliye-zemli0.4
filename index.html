@@ -2582,6 +2582,8 @@ function bDetail(k, L) {
   else if (k === 'forge') s += lines(4, 48, 6) + sh('M26 ' + t + 'H48V56H26z') + glow(22, 48, 11) + '<circle cx="38" cy="' + (t - 25) + '" r="4.5" fill="#bbb" opacity=".35"/><circle cx="41" cy="' + (t - 31) + '" r="3.4" fill="#bbb" opacity=".25"/><circle cx="33" cy="52" r="1" fill="#ffd36b"/><circle cx="36" cy="49" r=".9" fill="#ffd36b"/>';
   return s;
 }
+/* painted city backdrops per race (3:2 pictures); a race without one keeps the drawn ground */
+var CITY_BG = { human: 'city-human.webp' };
 function miniSvg(c) {
   var rid = G.races[c.side].id, orc = rid === 'orc', elf = rid === 'elf', dr = rid === 'dracon', pc = SIDEPC[c.side], tk = G.terrain[c.cell];
   var pres = BKEYS.filter(function (k) { return c.b[k] > 0; });
@@ -2589,10 +2591,13 @@ function miniSvg(c) {
   var maxS = c.cap ? 9 : 6, ground = dr ? '#5a4a56' : orc ? '#7b6240' : tk === 'forest' ? '#4f7f38' : tk === 'mountain' ? '#7b8068' : tk === 'steppe' ? '#a39a50' : '#5b8a3c';
   if (orc && tk === 'forest') ground = '#5d6a3a';
   if (elf) ground = tk === 'mountain' ? '#6f9a70' : tk === 'steppe' ? '#9fb25a' : '#4f9a52';
-  var s = '<svg class="mini" viewBox="0 0 330 150" role="group" aria-label="Город ' + esc(c.name) + ': ' + pres.length + ' зданий из ' + slotsOf(c) + '">';
+  var bg = CITY_BG[rid];
+  var s = '<svg class="mini" viewBox="' + (bg ? '0 -14 330 180' : '0 0 330 150') + '" role="group" aria-label="Город ' + esc(c.name) + ': ' + pres.length + ' зданий из ' + slotsOf(c) + '">';
   s += cityBack(c, ground, orc, elf, dr);
-  if (dr) s += '<g fill="#2a2230" opacity=".55"><path d="M20 40l14-26 14 26zM250 36l18-30 18 30z"/></g><g fill="#ff7a2a" opacity=".5"><circle cx="27" cy="34" r="1.6"/><circle cx="262" cy="30" r="1.6"/></g>';
-  if (tk === 'forest') s += '<g fill="#1f5a2a" opacity=".55"><path d="M8 40l9-18 9 18zM290 30l9-18 9 18zM300 70l9-18 9 18zM10 90l9-18 9 18z"/></g>';
+  /* painted backdrop: the 3:2 picture squeezed to 82% so the road lines up with the plots; the drawn ground stays under it as a fallback */
+  if (bg) s += '<image href="' + bg + '" x="0" y="-14" width="330" height="180" preserveAspectRatio="none"/>';
+  else if (dr) s += '<g fill="#2a2230" opacity=".55"><path d="M20 40l14-26 14 26zM250 36l18-30 18 30z"/></g><g fill="#ff7a2a" opacity=".5"><circle cx="27" cy="34" r="1.6"/><circle cx="262" cy="30" r="1.6"/></g>';
+  if (bg) {} else if (tk === 'forest') s += '<g fill="#1f5a2a" opacity=".55"><path d="M8 40l9-18 9 18zM290 30l9-18 9 18zM300 70l9-18 9 18zM10 90l9-18 9 18z"/></g>';
   else if (tk === 'mountain') s += '<g fill="#555d6e" opacity=".6"><path d="M200 20l22-18 22 18zM268 24l26-22 26 22z"/></g>';
   else if (tk === 'steppe') s += '<g stroke="#8a6f1a" stroke-width="2.4" opacity=".6" fill="none"><path d="M12 30v-8M16 30v-10M20 30v-8M296 20v-8M300 20v-10M304 20v-8"/></g>';
   if (orc) { for (var sx = 4; sx < 326; sx += 14) s += '<polygon points="' + sx + ',150 ' + (sx + 5) + ',140 ' + (sx + 10) + ',150" fill="#d8d2bd" opacity=".75"/>'; }
