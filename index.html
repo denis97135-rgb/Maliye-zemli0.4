@@ -545,6 +545,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Стена теперь окружает город и не занимает место под здания: значок щита в углу города или пункт «Стена» в крепости.</li>
         <li>Кампания на карте Малых земель: миссии выбираются прямо на ней, пройденный путь отмечен звёздами.</li>
         <li>Игра отправляет анонимную статистику партий (длительность, режим, итог), чтобы улучшать баланс. Отключается в настройках.</li>
         <li>Кнопка «Отзыв» в меню и в верхней строке: пишите замечания и идеи прямо из игры.</li>
@@ -1432,15 +1433,16 @@ function ensurePos(c) {
   if (c.pos) return;
   c.pos = {};
   var n = 0;
-  BKEYS.forEach(function (k) { if (c.b[k] > 0) c.pos[k] = n++; });
-  if (c.job && c.job.kind === 'b' && c.pos[c.job.key] === undefined) c.pos[c.job.key] = n++;
+  BKEYS.forEach(function (k) { if (k !== 'wall' && c.b[k] > 0) c.pos[k] = n++; });
+  if (c.job && c.job.kind === 'b' && c.job.key !== 'wall' && c.pos[c.job.key] === undefined) c.pos[c.job.key] = n++;
 }
-function slotKey(c, n) { ensurePos(c); for (var k in c.pos) if (c.pos[k] === n) return k; return null; }
+/* the wall rings the city instead of standing on a building place (older saves may still list it in pos) */
+function slotKey(c, n) { ensurePos(c); for (var k in c.pos) if (k !== 'wall' && c.pos[k] === n) return k; return null; }
 function freeSlot(c) { for (var n = 0; n < slotsOf(c); n++) if (!slotKey(c, n)) return n; return -1; }
 function usedSlots(c) {
   var n = 0, k;
-  for (k in c.b) if (c.b[k] > 0) n++;
-  if (c.job && c.job.kind === 'b' && c.b[c.job.key] === 0) n++;
+  for (k in c.b) if (k !== 'wall' && c.b[k] > 0) n++;
+  if (c.job && c.job.kind === 'b' && c.job.key !== 'wall' && c.b[c.job.key] === 0) n++;
   return n;
 }
 function buildCheck(g, c, key, slot) {
@@ -1448,7 +1450,7 @@ function buildCheck(g, c, key, slot) {
   if (c.job) return 'Уже идёт строительство';
   var L = c.b[key];
   if (L >= 3) return 'Максимальный уровень';
-  if (L === 0) {
+  if (L === 0 && key !== 'wall') {
     if (slot === undefined || slot === null) slot = freeSlot(c);
     if (usedSlots(c) >= slotsOf(c) || slot < 0 || slot >= slotsOf(c) || slotKey(c, slot)) return 'Нет места: улучшите город';
   }
@@ -1458,7 +1460,7 @@ function buildCheck(g, c, key, slot) {
 function startBuild(g, c, key, slot) {
   if (buildCheck(g, c, key, slot)) return false;
   var L = c.b[key];
-  if (L === 0) c.pos[key] = (slot === undefined || slot === null) ? freeSlot(c) : slot;
+  if (L === 0 && key !== 'wall') c.pos[key] = (slot === undefined || slot === null) ? freeSlot(c) : slot;
   pay(g.res[c.side], costOf(key, L + 1));
   c.job = { kind: 'b', key: key, to: L + 1, left: BT[L], total: BT[L] };
   return true;
@@ -2314,7 +2316,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '6.5';
+var NEWS_VER = '6.6';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2594,7 +2596,8 @@ function miniSvg(c) {
   else if (tk === 'mountain') s += '<g fill="#555d6e" opacity=".6"><path d="M200 20l22-18 22 18zM268 24l26-22 26 22z"/></g>';
   else if (tk === 'steppe') s += '<g stroke="#8a6f1a" stroke-width="2.4" opacity=".6" fill="none"><path d="M12 30v-8M16 30v-10M20 30v-8M296 20v-8M300 20v-10M304 20v-8"/></g>';
   if (orc) { for (var sx = 4; sx < 326; sx += 14) s += '<polygon points="' + sx + ',150 ' + (sx + 5) + ',140 ' + (sx + 10) + ',150" fill="#d8d2bd" opacity=".75"/>'; }
-  var dl = ui.dlg && ui.dlg.cid === c.id ? ui.dlg : null;
+  var dl = ui.dlg && ui.dlg.cid === c.id ? ui.dlg : null, wl = c.b.wall || 0, wjob = !!(c.job && c.job.kind === 'b' && c.job.key === 'wall');
+  s += wallSvg(rid, wl, 'back', wjob);
   s += '<g class="slot" data-act="hall" role="button" tabindex="0" aria-label="Крепость: улучшение города, герой, исследования"><rect class="hit" x="0" y="0" width="92" height="150" fill="#fff" fill-opacity="0"/><ellipse cx="46" cy="127" rx="' + (c.lvl * 4 + 34) + '" ry="5.5" fill="#1a1006" opacity=".32"/><g filter="url(#mzf)">' + hallSvg(c.lvl, pc, rid) + hallDetail(c.lvl, rid) + '</g>' +
     (dl && dl.type === 'hall' ? '<rect x="1" y="2" width="90" height="126" rx="6" fill="none" stroke="#fff" stroke-width="3"/>' : '') + '</g>';
   s += '<text x="46" y="143" font-size="10" text-anchor="middle" fill="#f4efe0" font-family="PT Sans,sans-serif" font-weight="700">ур. ' + c.lvl + (c.cap ? ' · столица' : '') + '</text>';
@@ -2618,7 +2621,61 @@ function miniSvg(c) {
     if (dl && dl.type !== 'hall' && dl.n === n) s += '<rect x="-1" y="0" width="56" height="64" rx="5" fill="none" stroke="#fff" stroke-width="3.5"/>';
     s += '</g>';
   }
+  s += wallSvg(rid, wl, 'front', wjob);
+  if (c.side === 'p') {
+    var wsel = dl && dl.type === 'wall';
+    s += '<g class="slot" data-act="wall" role="button" tabindex="0" aria-label="Стена: ' + (wl ? wl + ' ур.' : 'не построена') + (wjob ? ', строится' : '') + '">' +
+      '<rect class="hit" x="0" y="0" width="330" height="12" fill="transparent"/><rect class="hit" x="321" y="0" width="9" height="140" fill="transparent"/><rect class="hit" x="292" y="126" width="38" height="24" fill="transparent"/>' +
+      '<circle cx="314" cy="138" r="10.5" fill="#1a1410" stroke="' + (wsel ? '#fff' : '#e8c36a') + '" stroke-width="' + (wsel ? 2.5 : 1.6) + '"/>' +
+      '<path d="M314 130.5l6 2.4v4.2q0 5-6 7.6q-6-2.6-6-7.6v-4.2z" fill="' + (wl ? '#e8c36a' : 'none') + '" stroke="#e8c36a" stroke-width="1.3"/>' +
+      (wl ? '<text x="314" y="140.6" font-size="7.5" font-weight="700" text-anchor="middle" fill="#1a1410" font-family="PT Sans,sans-serif">' + wl + '</text>' : '<path d="M314 134.5v6M311 137.5h6" stroke="#e8c36a" stroke-width="1.5"/>') +
+      (wjob ? '<circle cx="322" cy="131" r="3.2" fill="#f2c94c"/>' : '') + '</g>';
+  }
   return s + '</svg>';
+}
+/* the city wall: back and left side drawn behind the buildings, right side in front; the front edge stays open.
+   level 0 = a faint dashed trace (a shield badge builds it), 1 = palisade, 2 = stone, 3 = stone with towers and a gatehouse */
+function wallSvg(rid, L, part, building) {
+  var P = { human: { st: '#a9adb3', dk: '#6f747c', wd: '#8a5a32', rf: '#2c4a9a' }, orc: { st: '#6b4a30', dk: '#3e2a1a', wd: '#6b4a2a', rf: '' },
+    elf: { st: '#e8eadc', dk: '#a9b39a', wd: '#9a7a4a', rf: '#3f8a4a' }, dracon: { st: '#4a3a52', dk: '#2a2030', wd: '#4a3030', rf: '#7a2a2a' } }[rid] || { st: '#a9adb3', dk: '#6f747c', wd: '#8a5a32', rf: '#2c4a9a' };
+  var s = '';
+  if (!L) {
+    if (!building && part === 'front') return '';
+    var dash = building ? 'stroke="#f2c94c" stroke-width="2" stroke-dasharray="5 4" opacity=".9"' : '';
+    if (!building) return '';
+    return part === 'back' ? '<path d="M4 136V5H326" fill="none" ' + dash + '/>' : '<path d="M326 5V56M326 76V136" fill="none" ' + dash + '/>';
+  }
+  function stakes(x0, y0, x1, y1, h) {
+    var n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 5)), o = '';
+    for (var i = 0; i <= n; i++) { var x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; o += '<path d="M' + (x - 2.4).toFixed(1) + ' ' + (y + h).toFixed(1) + 'V' + (y + 2).toFixed(1) + 'L' + x.toFixed(1) + ' ' + (y - 1.5).toFixed(1) + 'L' + (x + 2.4).toFixed(1) + ' ' + (y + 2).toFixed(1) + 'V' + (y + h).toFixed(1) + 'z"/>'; }
+    return '<g fill="' + P.wd + '" stroke="#2a1a0c" stroke-width=".7">' + o + '</g>';
+  }
+  function stoneH(x0, x1, y, h) {
+    var o = '<rect x="' + x0 + '" y="' + y + '" width="' + (x1 - x0) + '" height="' + h + '" fill="' + P.st + '" stroke="' + P.dk + '"/><g fill="' + P.st + '" stroke="' + P.dk + '" stroke-width=".8">';
+    for (var x = x0; x < x1; x += 8) o += '<rect x="' + x + '" y="' + (y - 3.5) + '" width="5" height="4"/>';
+    return o + '</g><path d="M' + x0 + ' ' + (y + 3) + 'H' + x1 + 'M' + x0 + ' ' + (y + 6) + 'H' + x1 + '" stroke="' + P.dk + '" stroke-width=".5" opacity=".7"/>';
+  }
+  function stoneV(x, y0, y1, w) {
+    var o = '<rect x="' + x + '" y="' + y0 + '" width="' + w + '" height="' + (y1 - y0) + '" fill="' + P.st + '" stroke="' + P.dk + '"/><path d="';
+    for (var yy = y0 + 4; yy < y1; yy += 6) o += 'M' + x + ' ' + yy + 'h' + w;
+    return o + '" stroke="' + P.dk + '" stroke-width=".6"/><rect x="' + x + '" y="' + y1 + '" width="' + w + '" height="3" fill="' + P.dk + '"/>';
+  }
+  function tower(x, y, r) {
+    var t = y - r * 1.6;
+    return '<rect x="' + (x - r) + '" y="' + t + '" width="' + 2 * r + '" height="' + r * 2.6 + '" fill="' + P.st + '" stroke="' + P.dk + '"/><rect x="' + (x - r - 1.5) + '" y="' + (t - 4) + '" width="' + (2 * r + 3) + '" height="5" fill="' + P.st + '" stroke="' + P.dk + '"/>' +
+      (P.rf ? '<path d="M' + (x - r - 2) + ' ' + (t - 4) + 'L' + x + ' ' + (t - 14) + 'L' + (x + r + 2) + ' ' + (t - 4) + 'z" fill="' + P.rf + '" stroke="#1a1a2a" stroke-width=".8"/>' :
+        '<path d="M' + (x - r) + ' ' + (t - 4) + 'l2-6 2 6M' + (x + r - 4) + ' ' + (t - 4) + 'l2-6 2 6" fill="#d8d2bd" stroke="#2a1a0c" stroke-width=".5"/>') +
+      '<rect x="' + (x - 1.2) + '" y="' + (y - r * 0.6) + '" width="2.4" height="4" fill="#2a1a10"/>';
+  }
+  if (part === 'back') {
+    if (L === 1) s += stakes(4, 4, 326, 4, 9) + stakes(3, 6, 3, 130, 9);
+    else { s += stoneH(2, 328, 4, 8) + stoneV(0, 4, 138, 7); if (L === 3) s += tower(14, 10, 6) + tower(316, 10, 6) + tower(165, 9, 5); }
+  } else {
+    if (L === 1) s += stakes(327, 6, 327, 54, 9) + stakes(327, 80, 327, 130, 9);
+    else { s += stoneV(323, 4, 58, 7) + stoneV(323, 75, 126, 7) + '<path d="M321 56h9M321 76h9" stroke="' + P.dk + '" stroke-width="2"/>'; if (L === 3) s += tower(326, 52, 5) + tower(326, 80, 5) + tower(4, 136, 6); }
+  }
+  if (building) s += '<g opacity=".85">' + (part === 'back' ? '<path d="M4 136V5H326" fill="none" stroke="#f2c94c" stroke-width="2" stroke-dasharray="5 4"/>' : '') + '</g>';
+  return s;
 }
 
 /* ----- static bits updated every frame ----- */
@@ -2988,6 +3045,7 @@ function heroBlock(c) {
 function tabCity(c) {
   var h = '<p class="small">Оборона ' + fmt1(calc(G, { side: 'e', u: emptyU(), hero: false }, { city: c }).d) + ' · зданий ' + usedSlots(c) + ' из ' + slotsOf(c) + (c.shield > 0 ? ' · защита от грабежа ' + secs(c.shield) : '') + '</p>';
   h += jobBlock(c);
+  h += '<div class="brow"><span><span class="nm">Стена</span><span class="pips">' + pipsOf(c.b.wall) + '</span></span><button type="button" class="btn sm" data-act="wall">' + (c.b.wall ? (c.b.wall < 3 ? 'Улучшить' : 'Открыть') : 'Построить') + '</button><span class="ds">Окружает город, не занимает место под здания.</span></div>';
   if (c.lvl < maxLvl(c)) {
     var u = CITYUP[c.lvl], why = cityUpCheck(G, c);
     h += '<div class="brow"><span><span class="nm">Улучшить город до ' + (c.lvl + 1) + ' ур.</span></span>' +
@@ -3130,6 +3188,26 @@ function dlgBuilding(c, n, k) {
   }
   return h;
 }
+function dlgWall(c) {
+  var k = 'wall', L = c.b[k], building = c.job && c.job.kind === 'b' && c.job.key === k, h = dlgHead('Стена' + (L ? ' · ' + L + ' ур.' : ''), esc(c.name));
+  h += '<p><span class="pips" style="letter-spacing:2px;color:var(--accent)">' + pipsOf(L) + '</span> <span class="muted small">' + BUILD[k].desc.replace(/\.?$/, '.') + ' Стена окружает город и не занимает место под здания.</span></p>';
+  if (c.job) h += jobBlock(c);
+  if (L < 3) {
+    var cost = costOf(k, L + 1), why = buildCheck(G, c, k), need = why === 'Не хватает ресурсов';
+    h += '<div class="brow"><span><span class="nm">' + (L ? 'Улучшить до ' + (L + 1) + ' ур.' : 'Построить стену') + '</span></span><button type="button" class="btn sm primary" data-act="build" data-k="wall"' +
+      (need ? ' data-need="' + needAttr(cost) + '"' : why ? ' disabled' : '') + '>' + (L ? 'Улучшить' : 'Построить') + ' · ' + BT[L] + ' с</button><span class="ds">' + ['Деревянный частокол.', 'Каменная стена с зубцами.', 'Башни по углам и надвратные башни у дороги.'][L] + '</span><span class="cost">' + costChips(cost) + '</span>' +
+      (why && !need ? '<span class="rs">' + why + '</span>' : '') + '</div>';
+  } else h += '<p class="muted small">Максимальный уровень.</p>';
+  if (L > 0) {
+    var dw = demolishCheck(G, c, k), back = demolishRefund(c, k);
+    h += '<div class="cat">Снос</div>';
+    if (ui.dlg.confirm && !dw) h += '<p class="small">Снести стену? Вернётся часть затрат: <span class="cost" style="display:inline-flex">' + costChips(back) + '</span></p>' +
+      '<div class="seg"><button type="button" data-act="demolish" style="color:var(--lose)">Да, снести</button><button type="button" data-act="dem-no">Отмена</button></div>';
+    else h += '<div class="brow"><span><span class="nm">Снести стену</span></span><button type="button" class="btn sm" data-act="dem-ask"' + (dw ? ' disabled' : '') + '>Снести</button>' +
+      '<span class="ds">Вернётся ' + Math.round(ECO.demolish * 100) + '% затрат.</span>' + (dw ? '<span class="rs">' + dw + '</span>' : '') + '</div>';
+  }
+  return h;
+}
 function dlgLock(c, n) {
   var need = 3;
   for (var L = 1; L <= 3; L++) if (SLOTS[L] + (c.cap ? 1 : 0) > n) { need = L; break; }
@@ -3143,6 +3221,7 @@ function dlgContent() {
   var c = cityById(G, d.cid);
   if (!c || c.side !== 'p' || !c.ready || ui.sel !== c.cell) return '';
   if (d.type === 'hall') return dlgHall(c);
+  if (d.type === 'wall') return dlgWall(c);
   if (d.n >= slotsOf(c)) return dlgLock(c, d.n);
   var k = slotKey(c, d.n);
   return k ? dlgBuilding(c, d.n, k) : dlgSlotPick(c, d.n);
@@ -3990,13 +4069,15 @@ function onPanel(e) {
     ui.dlg = same ? null : { cid: c.id, type: 'slot', n: sn };
   } else if (act === 'hall' && c && c.ready) {
     ui.dlg = ui.dlg && ui.dlg.cid === c.id && ui.dlg.type === 'hall' && b.closest('#panel') ? null : { cid: c.id, type: 'hall', n: -1 };
+  } else if (act === 'wall' && c && c.ready) {
+    ui.dlg = ui.dlg && ui.dlg.cid === c.id && ui.dlg.type === 'wall' && !b.closest('.dlg, #dlg') ? null : { cid: c.id, type: 'wall', n: -2 };
   } else if (act === 'dlg-close') ui.dlg = null;
   else if (act === 'dem-ask' && ui.dlg) ui.dlg.confirm = true;
   else if (act === 'dem-no' && ui.dlg) ui.dlg.confirm = false;
   else if (act === 'demolish' && c && ui.dlg) {
-    var dk = slotKey(c, ui.dlg.n), back = dk ? demolish(G, c, dk) : null;
+    var dk = ui.dlg.type === 'wall' ? 'wall' : slotKey(c, ui.dlg.n), back = dk ? demolish(G, c, dk) : null;
     if (back) pushLog('p', 'Снесено: ' + BUILD[dk].name + ' (' + c.name + ')' + (lootText(back) ? ', возвращено ' + lootText(back).replace(/\+/g, '') : ''));
-    ui.dlg = { cid: c.id, type: 'slot', n: ui.dlg.n };
+    ui.dlg = { cid: c.id, type: ui.dlg.type === 'wall' ? 'wall' : 'slot', n: ui.dlg.n };
   }
   else if (act === 'fup') { var fk = b.getAttribute('data-u'); if (startForgeUp(G, 'p', fk)) pushLog('p', 'Начато улучшение в кузнице: ' + unitLabel('p', fk).toLowerCase() + ', ступень ' + G.fjob.p.to); }
   else if (act === 'tab') ui.tab = b.getAttribute('data-v');
@@ -4026,7 +4107,7 @@ function onPanel(e) {
   }
   else if (act === 'build' && c) {
     var k = b.getAttribute('data-k'), sl = b.getAttribute('data-n'), fresh = c.b[k] === 0;
-    if (startBuild(G, c, k, sl === null ? undefined : parseInt(sl, 10))) { pushLog('p', 'Начато: ' + BUILD[k].name + ' ' + c.job.to + ' ур. (' + c.name + ')'); if (fresh) ui.dlg = null; }
+    if (startBuild(G, c, k, sl === null ? undefined : parseInt(sl, 10))) { pushLog('p', 'Начато: ' + BUILD[k].name + ' ' + c.job.to + ' ур. (' + c.name + ')'); if (fresh && k !== 'wall') ui.dlg = null; }
   } else if (act === 'cityup' && c) {
     if (startCityUp(G, c)) pushLog('p', 'Начато улучшение города ' + c.name);
   } else if (act === 'hire' && c) {
