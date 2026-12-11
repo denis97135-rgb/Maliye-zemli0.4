@@ -546,6 +546,7 @@ body.rbg .stick { background: color-mix(in srgb, var(--bg) 55%, transparent); -w
       <li>Самое дорогое исследование «Воинская академия» (нужны строевая подготовка, столица 3 уровня и склад: цена выше стартового лимита): ещё 30% к скорости набора войск.</li>
       <li>В конце партии показывается сводка: сколько убито, потеряно, обучено, какие победы и добыча у вас и у ботов.</li>
       <li>Партия сохраняется сама, продолжить можно с начального экрана.</li>
+      <li>Кузница и конюшня строятся в городе 2 уровня, осадная мастерская только в столице 3 уровня. Улучшить любое здание до 3 уровня можно в городе от 2 уровня.</li>
       <li>Армия после возвращения отдыхает 30 секунд и в это время в поход не идёт.</li>
       <li>Герой идёт в поход вместе с армией и усиливает её атаку и добычу. Если он погиб, воскресить его можно только в столице, за время и ресурсы.</li>
       <li>Вражеский город нельзя захватить: его можно ограбить (город уцелеет) или разрушить. Пока у врага есть другие города, столицу можно только ограбить.</li>
@@ -1510,11 +1511,15 @@ function usedSlots(c) {
   if (c.job && c.job.kind === 'b' && c.job.key !== 'wall' && c.b[c.job.key] === 0) n++;
   return n;
 }
+/* city level needed: forge and stable from 2, siege workshop from 3 (capital only), any building to level 3 from 2 */
+function bldNeed(key, to) { return Math.max(key === 'siege' ? 3 : key === 'forge' || key === 'stable' ? 2 : 1, to >= 3 ? 2 : 1); }
 function buildCheck(g, c, key, slot) {
   if (!c.ready) return 'Город не готов';
   if (c.job) return 'Уже идёт строительство';
   var L = c.b[key];
   if (L >= 3) return 'Максимальный уровень';
+  var need = bldNeed(key, L + 1);
+  if (c.lvl < need) return 'Нужен город ' + need + ' уровня';
   if (L === 0 && key !== 'wall') {
     if (slot === undefined || slot === null) slot = freeSlot(c);
     if (usedSlots(c) >= slotsOf(c) || slot < 0 || slot >= slotsOf(c) || slotKey(c, slot)) return 'Нет места: улучшите город';
@@ -2171,7 +2176,7 @@ function aiBuild(g, side, c, reserve) {
     if (c.b[gl[0]] >= gl[1]) continue;
     var why = buildCheck(g, c, gl[0]);
     if (!why) { startBuild(g, c, gl[0]); return; }
-    if (why.indexOf('Нет места') === 0) {
+    if (why.indexOf('Нет места') === 0 || why.indexOf('Нужен город') === 0) {
       if (c.lvl >= maxLvl(c)) continue;
       if (!cityUpCheck(g, c)) { startCityUp(g, c); return; }
       var uc2 = CITYUP[c.lvl].cost;
