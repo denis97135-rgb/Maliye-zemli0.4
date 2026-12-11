@@ -816,15 +816,17 @@ var RACES = {
 RACES.elf = { id: 'elf', name: 'Эльфы', atk: 1.0, def: 0.95, goldMul: 0.95, woodMul: 1.25, trainMul: 1.0, ua: { ar: 1.2, cv: 0.9 }, heal: true, names: ['Лунная Гавань', 'Тихолесье', 'Сребролист', 'Звёздная Роща', 'Ивовый Предел', 'Шёпот Листвы', 'Светлая Заводь', 'Дубрава Теней', 'Рассветная Поляна', 'Серебряный Ручей'], uname: { sp: 'Стражи', cv: 'Всадники на оленях', ar: 'Лучники' }, hero: 'Хранительница' };
 RACES.dracon = { id: 'dracon', name: 'Дракониды', atk: 1.08, def: 1.1, goldMul: 0.9, ironMul: 1.3, trainMul: 1.0, ua: { cv: 1.15 }, names: ['Пепельный Утёс', 'Чешуйчатый Престол', 'Огнегнездье', 'Чёрная Каменоломня', 'Раскалённый Перевал', 'Змеиный Хребет', 'Угольная Пещера', 'Дымный Рог', 'Обсидиановый Шпиль', 'Жаркий Предел'], uname: { sp: 'Ящеры-копейщики', cv: 'Всадники на виверне', ar: 'Огненные метатели' }, hero: 'Драконий князь' };
 var TECHS = {
-  trade:   { name: 'Торговые пути',      cost: { g: 160, w: 120, i: 0 },   t: 60, desc: '+15% золота' },
-  tools:   { name: 'Инструменты',        cost: { g: 120, w: 160, i: 60 },  t: 60, desc: '+15% дерева и железа' },
+  trade:   { name: 'Торговые пути',      cost: { g: 160, w: 120, i: 0 },   t: 60, lv: [0.10, 0.20, 0.30], fmt: '+{}% золота' },
+  tools:   { name: 'Инструменты',        cost: { g: 120, w: 160, i: 60 },  t: 60, lv: [0.10, 0.20, 0.30], fmt: '+{}% дерева и железа' },
   drill:   { name: 'Строевая подготовка', cost: { g: 150, w: 100, i: 60 },  t: 60, desc: 'войска набираются на 15% быстрее' },
-  armor:   { name: 'Кованые доспехи',    cost: { g: 120, w: 100, i: 140 }, t: 70, desc: '+10% к обороне городов' },
+  muster:  { name: 'Сборные пункты',     cost: { g: 180, w: 180, i: 80 },  t: 60, lv: [40, 50], abs: true, fmt: 'очередь найма до {} воинов в каждом городе', base: ' (сейчас 30)' },
+  armor:   { name: 'Кованые доспехи',    cost: { g: 120, w: 100, i: 140 }, t: 70, lv: [0.07, 0.14, 0.20], fmt: '+{}% к обороне городов' },
   tactics: { name: 'Тактика',            cost: { g: 200, w: 120, i: 120 }, t: 75, desc: '+10% к атаке всех войск' },
+  masons:  { name: 'Зодчество',          cost: { g: 200, w: 240, i: 120 }, t: 70, lv: [0.10, 0.20, 0.25], fmt: 'здания, улучшение города и постройки во владениях идут на {}% быстрее' },
   mastery: { name: 'Воинская академия', cost: { g: 900, w: 500, i: 800 }, t: 150, req: 'drill', capLvl: 3, desc: 'войска набираются на 30% быстрее (вместе со строевой подготовкой)' },
   march:   { name: 'Походный порядок',   cost: { g: 140, w: 140, i: 40 },  t: 60, desc: 'армии ходят на 15% быстрее' }
 };
-var TKEYS = ['trade', 'tools', 'drill', 'armor', 'tactics', 'march', 'mastery'];
+var TKEYS = ['trade', 'tools', 'drill', 'muster', 'armor', 'masons', 'tactics', 'march', 'mastery'];
 var BUILD = {
   saw:    { name: 'Лесопилка', cat: 'eco', cost: { g: 30, w: 40, i: 0 },   desc: '+0,8 дерева в секунду за уровень' },
   mine:   { name: 'Шахта',     cat: 'eco', cost: { g: 50, w: 70, i: 0 },   desc: '+0,36 железа в секунду за уровень' },
@@ -968,23 +970,38 @@ function genTerrain() {
   return t;
 }
 function hasTech(g, side, k) { return !!g.tech[side].done[k]; }
+/* techs with lv: [..] have three levels, each stronger and noticeably dearer */
+var TECH_CM = [1, 2.2, 4], TECH_TM = [1, 1.4, 1.8];
+function techLv(g, side, k) { return +g.tech[side].done[k] || 0; }
+function techMax(k) { return TECHS[k].lv ? TECHS[k].lv.length : 1; }
+function techVal(g, side, k) { var L = techLv(g, side, k); return L && TECHS[k].lv ? TECHS[k].lv[Math.min(L, TECHS[k].lv.length) - 1] : 0; }
+function techCost(k, L) { var b = TECHS[k].cost, m = TECHS[k].lv ? TECH_CM[L - 1] : 1; return { g: r5(b.g * m), w: r5(b.w * m), i: r5(b.i * m) }; }
+function techT(k, L) { return Math.round(TECHS[k].t * (TECHS[k].lv ? TECH_TM[L - 1] : 1)); }
+function techDesc(k, L) { var d = TECHS[k]; return d.lv ? d.fmt.replace('{}', d.abs ? d.lv[L - 1] : Math.round(d.lv[L - 1] * 100)) : d.desc; }
+function queueMax(g, side) { return techVal(g, side, 'muster') || 30; }
+/* build times with the Masonry tech (25% faster) */
+function bTime(g, side, L) { return Math.round(BT[L] / (1 + (g.tech[side] ? techVal(g, side, 'masons') : 0))); }
+function upTime(g, side, lvl) { return Math.round(CITYUP[lvl].t / (1 + (g.tech[side] ? techVal(g, side, 'masons') : 0))); }
 function techCheck(g, side, k) {
   var t = g.tech[side], cap = capitalOf(g, side);
-  if (t.done[k]) return 'Уже изучено';
+  var L1 = techLv(g, side, k) + 1;
+  if (L1 > techMax(k)) return 'Уже изучено';
   if (t.job) return 'Идёт исследование';
   if (!cap || !cap.ready || cap.lvl < 2) return 'Нужна столица 2 уровня';
   var T0 = TECHS[k];
   if (T0.req && !t.done[T0.req]) return 'Сначала изучите «' + TECHS[T0.req].name + '»';
   if (T0.capLvl && cap.lvl < T0.capLvl) return 'Нужна столица ' + T0.capLvl + ' уровня';
   var cp0 = capOf(g, side);
-  if (T0.cost.g > cp0 || T0.cost.w > cp0 || T0.cost.i > cp0) return 'Нужен склад: лимит ресурсов ' + cp0 + ' ниже цены';
-  if (!can(g.res[side], TECHS[k].cost)) return 'Не хватает ресурсов';
+  var tc0 = techCost(k, L1);
+  if (tc0.g > cp0 || tc0.w > cp0 || tc0.i > cp0) return 'Нужен склад: лимит ресурсов ' + cp0 + ' ниже цены';
+  if (!can(g.res[side], tc0)) return 'Не хватает ресурсов';
   return '';
 }
 function startTech(g, side, k) {
   if (techCheck(g, side, k)) return false;
-  pay(g.res[side], TECHS[k].cost);
-  g.tech[side].job = { key: k, left: TECHS[k].t, total: TECHS[k].t };
+  var L1 = techLv(g, side, k) + 1, tt = techT(k, L1);
+  pay(g.res[side], techCost(k, L1));
+  g.tech[side].job = { key: k, to: L1, left: tt, total: tt };
   return true;
 }
 function r5(x) { return Math.round(x / 5) * 5; }
@@ -1030,9 +1047,9 @@ function rates(g, side) {
   if (h) r[HOLDS[h.kind].res] += HOLDS[h.kind].rate;
   var m = side !== 'p' ? DIFFS[g.diffId].inc : 1;
   if (g.fx.all && g.fx.all.until > g.t) m *= g.fx.all.mul;
-  r.g *= m * (hasTech(g, side, 'trade') ? 1.15 : 1);
-  r.i *= m * (g.fx.i && g.fx.i.until > g.t ? g.fx.i.mul : 1) * (hasTech(g, side, 'tools') ? 1.15 : 1);
-  r.w *= m * (g.fx.w && g.fx.w.until > g.t ? g.fx.w.mul : 1) * (hasTech(g, side, 'tools') ? 1.15 : 1);
+  r.g *= m * (1 + techVal(g, side, 'trade'));
+  r.i *= m * (g.fx.i && g.fx.i.until > g.t ? g.fx.i.mul : 1) * (1 + techVal(g, side, 'tools'));
+  r.w *= m * (g.fx.w && g.fx.w.until > g.t ? g.fx.w.mul : 1) * (1 + techVal(g, side, 'tools'));
   return r;
 }
 function capOf(g, side) { return 500 + 500 * sumB(g, side, 'store'); }
@@ -1194,7 +1211,7 @@ function holdBuildCheck(g, side, h, key) {
   if (h.job) return 'Уже идёт строительство';
   var L = holdB(h)[key];
   if (L >= 3) return 'Максимальный уровень';
-  if (h.exp - g.t < BT[L] + 5) return 'Владение истощится раньше';
+  if (h.exp - g.t < bTime(g, side, L) + 5) return 'Владение истощится раньше';
   if (!can(g.res[side], holdCost(key, L + 1))) return 'Не хватает ресурсов';
   return '';
 }
@@ -1202,7 +1219,8 @@ function startHoldBuild(g, side, h, key) {
   if (holdBuildCheck(g, side, h, key)) return false;
   var L = holdB(h)[key];
   pay(g.res[side], holdCost(key, L + 1));
-  h.job = { key: key, to: L + 1, left: BT[L], total: BT[L] };
+  var bt = bTime(g, side, L);
+  h.job = { key: key, to: L + 1, left: bt, total: bt };
   return true;
 }
 /* send part of a hold garrison back to one of your cities: arrives as reinforcement, no rest */
@@ -1287,7 +1305,7 @@ function calc(g, att, def) {
     D *= terrOf(g, c.cell).def;
     var hhd = g.hero[c.side];
     if (hhd.st === 'idle' && hhd.city === c.id) D *= 1.04 + heroKit(g, c.side).def;
-    D *= hasTech(g, c.side, 'armor') ? 1.1 : 1;
+    D *= 1 + techVal(g, c.side, 'armor');
     D += 8 * Math.max(0, c.b.tower - sg) + (c.ready ? 12 * c.lvl : 6);
   } else D = def.P;
   var o = A > D ? { win: true, ratio: Math.sqrt(1 - (D / A) * (D / A)) } : { win: false, ratio: Math.sqrt(Math.max(0, 1 - (A / D) * (A / D))) };
@@ -1536,7 +1554,8 @@ function startBuild(g, c, key, slot) {
   var L = c.b[key];
   if (L === 0 && key !== 'wall') c.pos[key] = (slot === undefined || slot === null) ? freeSlot(c) : slot;
   pay(g.res[c.side], costOf(key, L + 1));
-  c.job = { kind: 'b', key: key, to: L + 1, left: BT[L], total: BT[L] };
+  var bt = bTime(g, c.side, L);
+  c.job = { kind: 'b', key: key, to: L + 1, left: bt, total: bt };
   return true;
 }
 function demolishCheck(g, c, key) {
@@ -1569,7 +1588,8 @@ function startCityUp(g, c) {
   if (cityUpCheck(g, c)) return false;
   var u = CITYUP[c.lvl];
   pay(g.res[c.side], u.cost);
-  c.job = { kind: 'city', to: c.lvl + 1, left: u.t, total: u.t };
+  var ut = upTime(g, c.side, c.lvl);
+  c.job = { kind: 'city', to: c.lvl + 1, left: ut, total: ut };
   return true;
 }
 function unitTime(g, c, u) {
@@ -1578,7 +1598,7 @@ function unitTime(g, c, u) {
 function trainCheck(g, c, u) {
   if (!c.ready) return 'Город не готов';
   if (c.b[UNITS[u].bld] < 1) return 'Нужны ' + (UNITS[u].bld === 'barr' ? 'казармы' : 'конюшня');
-  if (c.train.length >= 30) return 'Очередь полна';
+  if (c.train.length >= queueMax(g, c.side)) return 'Очередь полна (' + queueMax(g, c.side) + ')';
   if (!can(g.res[c.side], unitCost(g, c.side, u))) return 'Не хватает ресурсов';
   return '';
 }
@@ -1978,7 +1998,7 @@ function tick(g, dt, aiSides) {
     var tj = g.tech[s].job;
     if (tj) {
       tj.left -= dt;
-      if (tj.left <= 0) { g.tech[s].done[tj.key] = 1; g.tech[s].job = null; ev(g, s, (s === 'p' ? 'Изучено: ' : 'Противник изучил: ') + TECHS[tj.key].name + ' (' + TECHS[tj.key].desc + ')'); }
+      if (tj.left <= 0) { var tl = tj.to || techLv(g, s, tj.key) + 1; g.tech[s].done[tj.key] = tl; g.tech[s].job = null; ev(g, s, (s === 'p' ? 'Изучено: ' : 'Противник изучил: ') + TECHS[tj.key].name + (techMax(tj.key) > 1 ? ', ' + tl + ' ур.' : '') + ' (' + techDesc(tj.key, tl) + ')'); }
     }
     var fj = g.fjob && g.fjob[s];
     if (fj) {
@@ -2334,10 +2354,10 @@ function aiPanic(g, side, b) {
 function aiTech(g, side, reserve) {
   var cap = capitalOf(g, side);
   if (!cap || cap.lvl < 2 || g.tech[side].job) return;
-  for (var i = 0; i < TKEYS.length; i++) {
+  for (var pass = 1; pass <= 3; pass++) for (var i = 0; i < TKEYS.length; i++) {
     var k = TKEYS[i];
-    if (g.tech[side].done[k]) continue;
-    var c = TECHS[k].cost, r = g.res[side];
+    if (techLv(g, side, k) >= pass || techMax(k) < pass) continue;
+    var c = techCost(k, techLv(g, side, k) + 1), r = g.res[side];
     if (r.g - reserve.g >= c.g * 1.4 && r.w - reserve.w >= c.w * 1.4 && r.i - reserve.i >= c.i * 1.4) startTech(g, side, k);
     return;
   }
@@ -3253,7 +3273,7 @@ function tabCity(c) {
   if (c.lvl < maxLvl(c)) {
     var u = CITYUP[c.lvl], why = cityUpCheck(G, c);
     h += '<div class="brow"><span><span class="nm">Улучшить город до ' + (c.lvl + 1) + ' ур.</span></span>' +
-      '<button type="button" class="btn sm primary" data-act="cityup"' + (why === 'Не хватает ресурсов' ? ' data-need="' + needAttr(u.cost) + '"' : why ? ' disabled' : '') + '>Улучшить · ' + u.t + ' с</button>' +
+      '<button type="button" class="btn sm primary" data-act="cityup"' + (why === 'Не хватает ресурсов' ? ' data-need="' + needAttr(u.cost) + '"' : why ? ' disabled' : '') + '>Улучшить · ' + upTime(G, 'p', c.lvl) + ' с</button>' +
       '<span class="cost">' + costChips(u.cost) + '</span><span class="ds">Больше мест под здания (' + (SLOTS[c.lvl + 1] + (c.cap ? 1 : 0)) + ')' + (c.lvl === 2 ? ' и герой на 3 уровне' : ' и золото с налогов') + '.</span>' +
       (why && why !== 'Не хватает ресурсов' ? '<span class="rs">' + why + '</span>' : '') + '</div>';
   } else h += '<p class="muted small">' + (c.cap ? 'Город развит до предела.' : 'Побочный город растёт только до 2 уровня: выбирайте здания с умом.') + '</p>';
@@ -3263,12 +3283,14 @@ function tabCity(c) {
 }
 function techBlock() {
   var T = G.tech.p, h = '<div class="cat">Исследования</div>';
-  if (T.job) h += '<div class="job"><div class="jl"><span>' + TECHS[T.job.key].name + '</span><span class="tnum" data-t="tech:0"></span></div><div class="bar"><i data-bar="tech:0"></i></div></div>';
+  if (T.job) h += '<div class="job"><div class="jl"><span>' + TECHS[T.job.key].name + (techMax(T.job.key) > 1 ? ' · ' + (T.job.to || 1) + ' ур.' : '') + '</span><span class="tnum" data-t="tech:0"></span></div><div class="bar"><i data-bar="tech:0"></i></div></div>';
   TKEYS.forEach(function (k) {
-    var d = TECHS[k];
-    if (T.done[k]) { h += '<div class="brow"><span><span class="nm">' + d.name + '</span></span><span class="muted small">изучено</span><span class="ds">' + d.desc + '</span></div>'; return; }
-    var why = techCheck(G, 'p', k), need = why === 'Не хватает ресурсов';
-    h += '<div class="brow"><span><span class="nm">' + d.name + '</span></span><button type="button" class="btn sm primary" data-act="tech" data-k="' + k + '"' + (need ? ' data-need="' + needAttr(d.cost) + '"' : why ? ' disabled' : '') + '>Изучить · ' + d.t + ' с</button><span class="ds">' + d.desc + '</span><span class="cost">' + costChips(d.cost) + '</span>' + (why && !need ? '<span class="rs">' + why + '</span>' : '') + '</div>';
+    var d = TECHS[k], L = techLv(G, 'p', k), M = techMax(k), pips = M > 1 ? '<span class="pips">' + pipsOf(L).slice(0, M) + '</span>' : '';
+    var now = L ? techDesc(k, L) : '';
+    if (L >= M) { h += '<div class="brow"><span><span class="nm">' + d.name + '</span>' + pips + '</span><span class="muted small">изучено</span><span class="ds">' + now + '</span></div>'; return; }
+    var why = techCheck(G, 'p', k), need = why === 'Не хватает ресурсов', cost = techCost(k, L + 1);
+    var ds = M > 1 ? (L ? 'Сейчас ' + now + '. ' + (L + 1) + ' ур.: ' + techDesc(k, L + 1).replace(/^\+/, '+') : techDesc(k, 1) + (d.base || '')) : d.desc;
+    h += '<div class="brow"><span><span class="nm">' + d.name + '</span>' + pips + '</span><button type="button" class="btn sm primary" data-act="tech" data-k="' + k + '"' + (need ? ' data-need="' + needAttr(cost) + '"' : why ? ' disabled' : '') + '>' + (L ? 'Улучшить' : 'Изучить') + ' · ' + techT(k, L + 1) + ' с</button><span class="ds">' + ds + '</span><span class="cost">' + costChips(cost) + '</span>' + (why && !need ? '<span class="rs">' + why + '</span>' : '') + '</div>';
   });
   return h;
 }
@@ -3354,7 +3376,7 @@ function dlgSlotPick(c, n) {
       any = true;
       var why = buildCheck(G, c, k, n), cost = costOf(k, 1), need = why === 'Не хватает ресурсов';
       rows += '<div class="brow"><span><span class="nm">' + BUILD[k].name + '</span></span><button type="button" class="btn sm primary" data-act="build" data-k="' + k + '" data-n="' + n + '"' +
-        (need ? ' data-need="' + needAttr(cost) + '"' : why ? ' disabled' : '') + '>Построить · ' + BT[0] + ' с</button><span class="ds">' + BUILD[k].desc + '</span><span class="cost">' + costChips(cost) + '</span>' +
+        (need ? ' data-need="' + needAttr(cost) + '"' : why ? ' disabled' : '') + '>Построить · ' + bTime(G, 'p', 0) + ' с</button><span class="ds">' + BUILD[k].desc + '</span><span class="cost">' + costChips(cost) + '</span>' +
         (why && !need ? '<span class="rs">' + why + '</span>' : '') + '</div>';
     });
     if (rows) h += '<div class="cat">' + cat[1] + '</div>' + rows;
@@ -3385,7 +3407,7 @@ function dlgBuilding(c, n, k) {
   if (L < 3) {
     var cost = costOf(k, L + 1), why = buildCheck(G, c, k), need = why === 'Не хватает ресурсов';
     h += '<div class="brow"><span><span class="nm">Улучшить до ' + (L + 1) + ' ур.</span></span><button type="button" class="btn sm primary" data-act="build" data-k="' + k + '" data-n="' + n + '"' +
-      (need ? ' data-need="' + needAttr(cost) + '"' : why ? ' disabled' : '') + '>Улучшить · ' + BT[L] + ' с</button><span class="cost">' + costChips(cost) + '</span>' +
+      (need ? ' data-need="' + needAttr(cost) + '"' : why ? ' disabled' : '') + '>Улучшить · ' + bTime(G, 'p', L) + ' с</button><span class="cost">' + costChips(cost) + '</span>' +
       (why && !need ? '<span class="rs">' + why + '</span>' : '') + '</div>';
   } else h += '<p class="muted small">Максимальный уровень.</p>';
   if (k === 'forge' && L > 0) h += forgeBlock();
@@ -3407,7 +3429,7 @@ function dlgWall(c) {
   if (L < 3) {
     var cost = costOf(k, L + 1), why = buildCheck(G, c, k), need = why === 'Не хватает ресурсов';
     h += '<div class="brow"><span><span class="nm">' + (L ? 'Улучшить до ' + (L + 1) + ' ур.' : 'Построить стену') + '</span></span><button type="button" class="btn sm primary" data-act="build" data-k="wall"' +
-      (need ? ' data-need="' + needAttr(cost) + '"' : why ? ' disabled' : '') + '>' + (L ? 'Улучшить' : 'Построить') + ' · ' + BT[L] + ' с</button><span class="ds">' + ['Деревянный частокол.', 'Каменная стена с зубцами.', 'Башни по углам и надвратные башни у дороги.'][L] + '</span><span class="cost">' + costChips(cost) + '</span>' +
+      (need ? ' data-need="' + needAttr(cost) + '"' : why ? ' disabled' : '') + '>' + (L ? 'Улучшить' : 'Построить') + ' · ' + bTime(G, 'p', L) + ' с</button><span class="ds">' + ['Деревянный частокол.', 'Каменная стена с зубцами.', 'Башни по углам и надвратные башни у дороги.'][L] + '</span><span class="cost">' + costChips(cost) + '</span>' +
       (why && !need ? '<span class="rs">' + why + '</span>' : '') + '</div>';
   } else h += '<p class="muted small">Максимальный уровень.</p>';
   if (L > 0) {
@@ -3508,7 +3530,7 @@ function panelOwnHold(hd) {
     for (var j = 1; j <= 3; j++) pips += j <= L ? '●' : '○';
     if (why === 'Не хватает ресурсов') attr = ' data-need="' + needAttr(cost) + '"'; else if (why) attr = ' disabled';
     h += '<div class="brow"><span><span class="nm">' + BUILD[k].name + '</span><span class="pips">' + pips + '</span></span>' +
-      (L < 3 ? '<button type="button" class="btn sm' + (why === '' || why === 'Не хватает ресурсов' ? ' primary' : '') + '" data-act="hbuild" data-k="' + k + '"' + attr + '>' + (L === 0 ? 'Построить' : 'Улучшить') + ' · ' + BT[L] + ' с</button>' : '<span class="muted small">максимум</span>') +
+      (L < 3 ? '<button type="button" class="btn sm' + (why === '' || why === 'Не хватает ресурсов' ? ' primary' : '') + '" data-act="hbuild" data-k="' + k + '"' + attr + '>' + (L === 0 ? 'Построить' : 'Улучшить') + ' · ' + bTime(G, 'p', L) + ' с</button>' : '<span class="muted small">максимум</span>') +
       '<span class="ds">' + HDESC[k] + '</span>' + (cost ? '<span class="cost">' + costChips(cost) + '</span>' : '<span></span>') +
       (why && why !== 'Не хватает ресурсов' && L < 3 ? '<span class="rs">' + why + '</span>' : '') + '</div>';
   });
