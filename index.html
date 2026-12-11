@@ -362,6 +362,14 @@ body.dlg-open { padding-bottom: 55vh; }
 @keyframes citpulse { from { box-shadow: 0 0 0 2px #7a0f12, 0 0 10px #ff2a1a66; } to { box-shadow: 0 0 0 2px #d11f1f, 0 0 22px #ff2a1acc; } }
 .cell.cit { animation: citpulse 1.4s ease-in-out infinite alternate; color: #ff6a5a; }
 .cell .tmini { display: none; }
+/* phones and small screens: the same building miniatures as on desktop, count on a dark pill */
+@media (max-aspect-ratio: 1/1), (max-width: 999px), (max-height: 619px) {
+  .cell .tmini { display: block; position: absolute; left: 6%; top: 14%; width: 88%; height: auto; z-index: 1; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+  .cell .ico { display: none; }
+  .cell { justify-content: flex-end; }
+  .cell .cnt { position: relative; z-index: 2; padding: 0 5px; border-radius: 8px; background: rgba(14,20,30,.78); color: #e5ebf2; font-size: .85rem; line-height: 1.15; text-shadow: none; }
+  .cell.empty .cnt { display: none; }
+}
 .cell.o-p { --ow: var(--p); } .cell.o-e { --ow: var(--e); } .cell.o-f { --ow: var(--f); }
 .cell .sc { fill: var(--ow, var(--n)); }
 @media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 620px) {
@@ -2969,15 +2977,25 @@ function townSvg(c, l, hd) {
       s += R(38, 52 - dk, 24, dk, '#3f3748') + R(50, 52 - dk, 12, dk, 'rgba(0,0,0,.25)') + Pa('M35 ' + (52 - dk) + 'L50 ' + (38 - dk) + 'L65 ' + (52 - dk) + 'Z', '#7a2a2e') +
         Pa('M36 ' + (52 - dk) + 'q-8 -2 -8 -12q5 4 9 5z M64 ' + (52 - dk) + 'q8 -2 8 -12q-5 4 -9 5z', '#d8cdb8') + R(47, 42, 6, 10, '#140a0a') + C(50, 46, 2, '#ff7a2a') + flag(50, 38 - dk);
     } else if (rid === 'elf') {
-      var tr = [[26, 40, 12], [74, 40, 12], [50, 36, 17]];
-      for (i = lv > 1 ? 2 : 1; i >= 0; i--) {
-        if (i === 1 && lv < 2) continue;
-        var t = tr[i], tx2 = t[0], ty = t[1], r = t[2] + (lv > 2 ? 2 : 0);
-        s += R(tx2 - 3.5, ty, 7, 18, '#7a5a34') + R(tx2, ty, 3.5, 18, 'rgba(0,0,0,.2)') + C(tx2, ty - 2, r, '#2f7a3a') + C(tx2 - r * .35, ty - 4 - r * .25, r * .62, '#3f9a4c') + C(tx2 + r * .4, ty + 1, r * .5, '#256330') +
-          R(tx2 - 2, ty + 5, 4, 5, '#ffe9a3') + Pa('M' + (tx2 - 4) + ' ' + (ty - r * .8) + 'q4 -7 8 0q-4 3 -8 0z', '', 'sc');
+      /* elven keep: slender white towers with curved leaf roofs among old trees, tallest in the middle */
+      function eTree(x, y, r) { return R(x - 2.5, y, 5, 56 - y, '#6b4a2a') + C(x, y - 2, r, '#2f7a3a') + C(x - r * .4, y - r * .5, r * .65, '#3f9a4c') + C(x + r * .45, y + r * .1, r * .55, '#256330'); }
+      function eTower(x, top, w, k) {
+        k = k || 1.9;
+        var h = 50 - top;
+        return R(x - w / 2, top, w, h, '#e9ecdf') + R(x, top, w / 2, h, 'rgba(0,0,0,.13)') + R(x - w / 2, top, w, 1.6, '#c9d2bb') +
+          Pa('M' + (x - w / 2 - 3) + ' ' + top + 'Q' + (x - w / 2 + 1) + ' ' + (top - w * k / 2) + ' ' + x + ' ' + (top - w * k) + 'Q' + (x + w / 2 - 1) + ' ' + (top - w * k / 2) + ' ' + (x + w / 2 + 3) + ' ' + top + 'Z', '', 'sc') +
+          Pa('M' + x + ' ' + (top - w * k) + 'Q' + (x + w / 2 - 1) + ' ' + (top - w * k / 2) + ' ' + (x + w / 2 + 3) + ' ' + top + 'H' + x + 'Z', 'rgba(0,0,0,.16)') +
+          Pa('M' + x + ' ' + (top - w * k) + 'q-2 -3 0 -5.5q2 2.5 0 5.5z', '#7fd08a') + Pa('M' + (x - 1.6) + ' ' + (top + 6) + 'v-2a1.6 1.6 0 0 1 3.2 0v2z', '#ffe9a3');
       }
-      s += R(34, 50, 32, 4, '#8a7352') + R(46, 44, 8, 10, '#5b3d1c') + Pa('M44 44q6 -9 12 0z', '#cfe7b5');
-      if (c.cap) s += flag(50, 22 - (lv > 2 ? 3 : 0));
+      s += eTree(10, 30, 9) + eTree(90, 30, 9);
+      if (lv > 1) s += eTree(20, 22, 7) + eTree(80, 22, 7);
+      s += R(12, 44, 76, 11, '#d6dccb') + R(50, 44, 38, 11, 'rgba(0,0,0,.12)') + R(12, 44, 76, 1.6, 'rgba(255,255,255,.4)');
+      s += eTower(27, 36 - lv * 2, 9) + eTower(73, 36 - lv * 2, 9);
+      if (lv > 2) s += eTower(38, 34, 7, 1.7) + eTower(62, 34, 7, 1.7);
+      var ek = 34 - lv * 4;
+      s += eTower(50, ek, 13, 1.5) + Pa('M44 55v-7a6 6 0 0 1 12 0v7z', '#3d5a34') + Pa('M45.5 55v-6a4.5 4.5 0 0 1 9 0v6z', '#1f2e1c') +
+        Pa('M43 47q-3 -6 1 -10M57 47q3 -6 -1 -10', '', '', ' stroke="#3f9a4c" stroke-width="1.6" fill="none"') + C(42.5, 41, 1.4, '#5fbf6a') + C(57.5, 41, 1.4, '#5fbf6a');
+      if (c.cap) s += flag(27, Math.max(16, 36 - lv * 2 - 17));
     } else {
       var hs = [[13, 34], [74, 34], [28, 29], [59, 29]];
       for (i = 0; i < Math.min(4, lv + 1); i++) { var hx = hs[i][0], hy = hs[i][1]; s += R(hx, hy, 14, 13, '#e3d8c0') + R(hx + 7, hy, 7, 13, 'rgba(0,0,0,.13)') + Pa('M' + (hx - 2) + ' ' + hy + 'L' + (hx + 7) + ' ' + (hy - 9) + 'L' + (hx + 16) + ' ' + hy + 'Z', '', 'sc') + R(hx + 5, hy + 6, 4, 7, '#5b3d1c'); }
