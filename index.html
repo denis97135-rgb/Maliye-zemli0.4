@@ -4594,7 +4594,7 @@ function renderSett() {
   $('s-thm').innerHTML = '<strong>Тема: ' + (dk ? 'тёмная' : 'светлая') + '</strong><span>Нажмите, чтобы переключить.</span>';
   var f = $('fsb'); $('s-fs').hidden = !f || f.hidden;
   $('s-fs').innerHTML = '<strong>Во весь экран</strong><span>Убирает адресную строку браузера.</span>';
-  $('s-stat').innerHTML = '<strong>Анонимная статистика: ' + (statOn() ? 'включена' : 'выключена') + '</strong><span>Сколько длилась партия, режим и итог. Без имён и личных данных, помогает с балансом.</span>';
+  $('s-stat').innerHTML = '<strong>Анонимная статистика: ' + (statOn() ? 'включена' : 'выключена') + '</strong><span>Сколько длилась партия, режим и итог. Без имён и личных данных, помогает с балансом.</span><span style="opacity:.7;font-size:.85em">Номер игрока на этом устройстве: ' + statPid() + '</span>';
 }
 function showStart() { document.body.classList.remove('notop'); if (window.mzUpdate) { location.reload(); return; } ui.running = false; ui.dlg = null; renderDialog(); renderTools(); hideAllMenus(); $('menu').hidden = false; renderMenu(); }
 document.querySelectorAll('[data-obj]').forEach(function (b) {
