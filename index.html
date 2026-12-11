@@ -139,6 +139,7 @@ body.notop #menub { display: inline-flex; align-items: center; }
 .inst { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 34px 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .inst > div { flex: 1; display: flex; flex-direction: column; gap: 2px; } .inst span { font-size: .85rem; color: var(--muted); }
 .inst-x { position: absolute; top: 2px; right: 4px; border: 0; background: none; color: var(--muted); font-size: 1.3rem; line-height: 1; padding: 4px 6px; cursor: pointer; }
+.defn { margin: 6px 0 2px; font-size: .95rem; } .defn b { color: var(--accent); font-size: 1.1rem; }
 .menurow { display: flex; gap: 10px; } .menurow .btn { flex: 1; }
 .brbox { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .brbox ul { margin: 0; padding-left: 18px; color: var(--muted); }
@@ -3308,9 +3309,17 @@ function reinforceBlock(c) {
   if (why && n >= 1) h += '<p class="small" style="color:var(--lose)">' + why + '</p>';
   return h;
 }
+/* current defense of a city: garrison (incl. resting), wall, tower, city level, terrain, hero; enemy siege engines not counted */
+function defNote(c) {
+  var n = tot(cityUnits(c)), m10 = n % 10, m100 = n % 100, parts = [n + ' ' + (m10 === 1 && m100 !== 11 ? 'воин' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'воина' : 'воинов')];
+  if (c.b.wall) parts.push('стена ' + c.b.wall + ' ур.');
+  if (c.b.tower) parts.push('башня ' + c.b.tower + ' ур.');
+  var hr = G.hero[c.side]; if (hr.st === 'idle' && hr.city === c.id) parts.push('герой');
+  return '<p class="defn">🛡 Сила обороны: <b>' + Math.round(capDefense(G, c)) + '</b> <span class="muted small">(' + parts.join(', ') + ')</span></p>';
+}
 function panelCity(c) {
   var h = '<div class="sel-head"><strong>' + esc(c.name) + '</strong><span>ур. ' + c.lvl + (c.cap ? ' · столица' : '') + '</span></div>';
-  h += miniSvg(c) + '<p class="small muted">Нажмите на крепость, здание или пустое место, чтобы строить, улучшать, нанимать героя и изучать технологии.</p>' + terrNote(G.terrain[c.cell]);
+  h += miniSvg(c) + '<p class="small muted">Нажмите на крепость, здание или пустое место, чтобы строить, улучшать, нанимать героя и изучать технологии.</p>' + defNote(c) + terrNote(G.terrain[c.cell]);
   h += jobBlock(c);
   return h + tabArmy(c);
 }
