@@ -322,6 +322,7 @@ body.dlg-open { padding-bottom: 55vh; }
 .cell .bdg svg { width: 9px; height: 9px; flex: none; }
 .cell .bd-b { left: 2px; top: 38%; background: #2e9d4f; }
 .cell .bd-q { right: 2px; top: 38%; background: #c9791c; }
+.cell .bd-burn { left: 50%; bottom: 4px; transform: translateX(-50%); background: #5a2410; border-color: #ff9a3a; color: #ffd9a0; font-size: 0.6rem; padding: 0 4px; height: 15px; }
 .cell .bd-boss { right: 2px; bottom: 22px; background: #8a2fd0; color: #fff; font-size: 0.55rem; letter-spacing: 0.4px; padding: 0 3px; box-shadow: 0 0 6px #c060ff; }
 .cell.boss { border-color: #b050f0; border-style: solid; box-shadow: 0 0 0 1px #b050f0, 0 0 10px rgba(176,80,240,.6), inset 0 0 14px rgba(20,24,34,.38); }
 .cell .bd-l { left: 2px; top: 38%; background: #8f1f17; }
@@ -995,6 +996,8 @@ function cx(cell) { return cell % N; }
 function cy(cell) { return Math.floor(cell / N); }
 function dist(a, b) { return Math.abs(cx(a) - cx(b)) + Math.abs(cy(a) - cy(b)); }
 function fmt1(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
+var BURNT_SVG = '<g opacity=".9"><path d="M14 70q10-16 22-6q8-14 20-4q10-10 24 2q8 6 6 16H12q-4-4 2-8z" fill="#2a1a12"/><path d="M22 40q8-8 16-2q6-8 14 0q-6 6-14 4q-8 4-16-2z M60 26q8-6 14 0q-6 5-14 0z" fill="#3a2418"/>' +
+  '<path d="M30 66l3-10 3 10z M52 64l4-14 4 14z M70 68l3-8 3 8z" fill="#1a100a"/><circle cx="34" cy="60" r="1.8" fill="#ff7a2a"/><circle cx="58" cy="56" r="2" fill="#ffb04a"/><circle cx="72" cy="64" r="1.5" fill="#ff7a2a"/><circle cx="44" cy="44" r="1.2" fill="#ff7a2a"/></g>';
 function mmss(s) { s = Math.max(0, Math.floor(s)); var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
 function other(side) { return side === 'p' ? 'e' : 'p'; }
 function emptyU() { return { sp: 0, cv: 0, ar: 0 }; }
@@ -1591,6 +1594,8 @@ function enqueue(g, c, u, k) {
 }
 function foundCheck(g, side, cell) {
   if (cityAt(g, cell) || lairAt(g, cell) || holdAt(g, cell)) return 'Клетка занята';
+  var sl = scorchLeft(g, cell);
+  if (sl) return 'Выжженная земля: город здесь можно основать через ' + mmss(sl);
   if (ownCities(g, side).length >= MAX_CITIES) return 'Уже ' + MAX_CITIES + ' города';
   var near = false, tooClose = false;
   g.cities.forEach(function (c) {
@@ -1774,8 +1779,12 @@ function deliver(g, a) {
   ev(g, a.side, (a.side === 'p' ? 'Ваша армия вернулась в ' : 'Армия противника вернулась в ') + h.name + (tl ? ': ' + tl : ''));
 }
 function lootMul(a) { return a.hero ? HERO.loot : 1; }
+/* a razed town leaves scorched earth: no new town on that cell for SCORCH_T seconds */
+var SCORCH_T = 90;
+function scorchLeft(g, cell) { return g.scorch && g.scorch[cell] > g.t ? g.scorch[cell] - g.t : 0; }
 function razeCity(g, tc) {
   g.cities.splice(g.cities.indexOf(tc), 1);
+  if (!tc.cap) { g.scorch = g.scorch || {}; g.scorch[tc.cell] = g.t + SCORCH_T; }
   var hr = g.hero[tc.side];
   if (hr.st === 'idle' && hr.city === tc.id) { var cap = capitalOf(g, tc.side); hr.city = cap ? cap.id : null; if (!cap) hr.st = 'dead'; }
   g.armies.forEach(function (x) { if (x.side === tc.side && x.home === tc.id) x.home = -1; });
@@ -3072,10 +3081,14 @@ function cellHtml(i) {
     ov = hd.owner === 'n' ? 'rgba(235,185,40,.30)' : ''; if (hd.owner === 'n') bdg += '<span class="bdg bd-h" title="Нейтральное владение: можно захватить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></span>';
     cnt = hd.owner === 'n' ? Math.round(hd.P) : '+' + fmt1(d.rate);
     nm = d.name; lbl = 'Владение: ' + d.name + (hd.owner === 'p' ? ', ваше' : hd.owner !== 'n' ? ', у противника' : ', нейтральное, сила охраны ' + Math.round(hd.P));
-  } else { cls += ' empty'; lbl = 'Пустая клетка'; }
+  } else {
+    var burnt = scorchLeft(G, i);
+    cls += ' empty'; lbl = 'Пустая клетка';
+    if (burnt) { cls += ' burnt'; ov = 'rgba(30,16,8,.55)'; lbl = 'Выжженная земля, город можно основать через ' + mmss(burnt); bdg += '<span class="bdg bd-burn" title="Выжженная земля">🔥 ' + mmss(burnt) + '</span>'; }
+  }
   if (ui.sel === i) cls += ' sel';
   return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + cellName(i) + ': ' + esc(lbl) + ', ' + TERR[G.terrain[i]].name.toLowerCase() + '">' +
-    '<svg class="tr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + terrSvg(G.terrain[i], i) + (ov ? '<rect width="100" height="100" fill="' + ov + '"/>' : '') + '</svg>' + townSvg(c, l, hd) + '<span class="co">' + cellName(i) + '</span>' +
+    '<svg class="tr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + terrSvg(G.terrain[i], i) + (ov ? '<rect width="100" height="100" fill="' + ov + '"/>' : '') + (cls.indexOf(' burnt') >= 0 ? BURNT_SVG : '') + '</svg>' + townSvg(c, l, hd) + '<span class="co">' + cellName(i) + '</span>' +
     '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' +
     '<span class="cnt">' + cnt + '</span><span class="nm">' + esc(nm) + '</span>' + bdg + '</button>';
 }
