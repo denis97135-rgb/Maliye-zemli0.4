@@ -2484,12 +2484,35 @@ function paint(str, rid) {
   for (var k in m) str = str.split(k).join(m[k]);
   return str;
 }
+/* a climbing vine for elven stone: a wavy stem from (x, yb) up to yt, leaves on alternate sides, a pale flower now and then */
+function vine(x, yb, yt, sd) {
+  var d = 'M' + x + ' ' + yb, o = '', f = '', k = 0;
+  for (var y = yb; y - 6 >= yt; y -= 6, k++) {
+    var side = k % 2 ? 1 : -1, lx = x + side * sd * 2.4, ly = y - 3;
+    d += 'Q' + (x + side * sd * 3) + ' ' + ly + ' ' + x + ' ' + (y - 6);
+    o += '<ellipse cx="' + lx.toFixed(1) + '" cy="' + ly + '" rx="2.3" ry="1.3" transform="rotate(' + (side * sd * 30) + ' ' + lx.toFixed(1) + ' ' + ly + ')"/>';
+    if (k % 3 === 2) f += '<circle cx="' + (x - side * sd * 1.6).toFixed(1) + '" cy="' + (y - 5) + '" r="1" fill="#f4f0e0" stroke="#c9a0c8" stroke-width=".4"/>';
+  }
+  return '<path d="' + d + '" fill="none" stroke="#2f6a34" stroke-width="1"/><g fill="#4f9a4a" stroke="#24562f" stroke-width=".5">' + o + '</g>' + f;
+}
 function hallElf(lvl, pc) {
   var w = 30 + lvl * 8, h = 32 + lvl * 12, x = 46 - w / 2, t = 126 - h, s = '';
   s += '<rect x="' + x + '" y="' + t + '" width="' + w + '" height="' + h + '" rx="6" fill="#e6ead8" stroke="#5a6a4a"/>';
   s += '<polygon points="' + (x - 4) + ',' + t + ' 46,' + (t - 20 - lvl * 4) + ' ' + (x + w + 4) + ',' + t + '" fill="#3f8a4e" stroke="#24562f"/>';
   s += '<path d="M38 126v-14a8 8 0 0 1 16 0v14z" fill="#3b5a3a"/><path d="M' + (x + 6) + ' ' + (t + 10) + 'q4-8 8 0q-4 8-8 0zM' + (x + w - 14) + ' ' + (t + 10) + 'q4-8 8 0q-4 8-8 0z" fill="#8fc0e8" stroke="#5a6a4a"/>';
   if (lvl >= 2) s += '<rect x="' + (x - 11) + '" y="' + (t + 12) + '" width="12" height="' + (h - 12) + '" rx="4" fill="#d8dec8" stroke="#5a6a4a"/><polygon points="' + (x - 13) + ',' + (t + 12) + ' ' + (x - 5) + ',' + (t - 4) + ' ' + (x + 3) + ',' + (t + 12) + '" fill="#3f8a4e" stroke="#24562f"/><rect x="' + (x + w - 1) + '" y="' + (t + 12) + '" width="12" height="' + (h - 12) + '" rx="4" fill="#d8dec8" stroke="#5a6a4a"/><polygon points="' + (x + w - 3) + ',' + (t + 12) + ' ' + (x + w + 5) + ',' + (t - 4) + ' ' + (x + w + 13) + ',' + (t + 12) + '" fill="#3f8a4e" stroke="#24562f"/>';
+  /* level 3: a small balcony with an arched door in the middle of the front */
+  if (lvl >= 3) {
+    var by = t + 32;
+    s += '<path d="M40 ' + by + 'v-10a6 6 0 0 1 12 0v10z" fill="#3b5a3a" stroke="#5a6a4a"/>' +
+      '<rect x="35" y="' + by + '" width="22" height="3" rx="1" fill="#d8dec8" stroke="#5a6a4a"/>' +
+      '<path d="M36 ' + (by - 6) + 'h20M36 ' + (by - 6) + 'v6M56 ' + (by - 6) + 'v6M40 ' + (by - 6) + 'v6M44 ' + (by - 6) + 'v6M48 ' + (by - 6) + 'v6M52 ' + (by - 6) + 'v6" stroke="#5a6a4a" stroke-width="1.1" fill="none"/>' +
+      '<path d="M37 ' + (by + 3) + 'q-1 4 1 6M55 ' + (by + 3) + 'q1 4 -1 6" stroke="#2f6a34" fill="none"/><circle cx="37.5" cy="' + (by - 7) + '" r="1.6" fill="#4f9a4a" stroke="#24562f" stroke-width=".5"/><circle cx="54.5" cy="' + (by - 7) + '" r="1.6" fill="#4f9a4a" stroke="#24562f" stroke-width=".5"/>';
+  }
+  /* vines climbing the corners of the hall and its towers */
+  var vb = lvl >= 3 ? 124 : 101;
+  s += vine(x + 3, vb, t + (lvl >= 3 ? 6 : 2), 1) + vine(x + w - 3, vb, t + (lvl >= 3 ? 14 : 2), -1);
+  if (lvl >= 2) s += vine(x - 7, 124, t + 28, 1) + vine(x + w + 7, 124, t + 40, -1);
   var ft = t - 20 - lvl * 4;
   s += '<path d="M46 ' + ft + 'v-14" stroke="#5a6a4a" stroke-width="1.6"/><polygon points="46,' + (ft - 14) + ' 60,' + (ft - 9) + ' 46,' + (ft - 4) + '" fill="' + pc + '"/>';
   return s;
@@ -2600,7 +2623,7 @@ function bDetail(k, L) {
   return s;
 }
 /* painted city backdrops per race (3:2 pictures); a race without one keeps the drawn ground */
-var CITY_BG = { human: 'city-human.webp', orc: 'city-orc.webp' };
+var CITY_BG = { human: 'city-human.webp', orc: 'city-orc.webp', elf: 'city-elf.webp' };
 function miniSvg(c) {
   var rid = G.races[c.side].id, orc = rid === 'orc', elf = rid === 'elf', dr = rid === 'dracon', pc = SIDEPC[c.side], tk = G.terrain[c.cell];
   var pres = BKEYS.filter(function (k) { return c.b[k] > 0; });
@@ -2695,6 +2718,11 @@ function wallSvg(rid, L, part, building) {
   } else {
     if (L === 1) s += stakes(327, 6, 327, 54, 9) + stakes(327, 80, 327, 130, 9);
     else { s += stoneV(323, 4, 58, 7) + stoneV(323, 75, 126, 7) + '<path d="M321 56h9M321 76h9" stroke="' + P.dk + '" stroke-width="2"/>'; if (L === 3) s += tower(326, 52, 5) + tower(326, 80, 5) + tower(4, 136, 6); }
+  }
+  /* elven walls are overgrown: tendrils hang from the back wall and climb the sides */
+  if (rid === 'elf') {
+    if (part === 'back') s += vine(42, 13, 1, 1) + vine(118, 13, 1, -1) + vine(206, 13, 1, 1) + vine(282, 13, 1, -1) + vine(3.5, 64, 22, 1) + vine(3.5, 124, 88, -1);
+    else s += vine(326.5, 50, 16, -1) + vine(326.5, 122, 92, 1);
   }
   if (building) s += '<g opacity=".85">' + (part === 'back' ? '<path d="M4 136V5H326" fill="none" stroke="#f2c94c" stroke-width="2" stroke-dasharray="5 4"/>' : '') + '</g>';
   return s;
