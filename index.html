@@ -2788,7 +2788,9 @@ function miniSvg(c) {
       var Lv = c.b[k], building = c.job && c.job.kind === 'b' && c.job.key === k;
       if (Lv > 0) s += '<ellipse cx="26" cy="57" rx="31" ry="5.5" fill="#1a1006" opacity=".3"/><g filter="url(#mzf)">' + paint(bSvg(k, Lv, pc) + bTex(k, Lv) + bDetail(k, Lv), rid) + bRace(k, Lv, rid) + '</g>';
       if (building) s += '<rect x="1" y="2" width="52" height="58" rx="4" fill="#000" opacity="' + (Lv ? 0.18 : 0.35) + '"/><path d="M4 56L50 8M4 36L30 8M24 56l26-26" stroke="#e8c36a" stroke-width="2"/>';
-      for (var j = 0; j < 3; j++) s += '<rect x="' + (6 + j * 10) + '" y="60" width="8" height="5" fill="' + (j < Lv ? '#f2c94c' : 'none') + '" stroke="#f2c94c" stroke-width="1"/>';
+      /* level: three bright pips on a dark plate so they read over the light road */
+      s += '<rect x="6" y="57.5" width="40" height="10" rx="5" fill="#1a1208" fill-opacity=".85" stroke="#f2c94c" stroke-opacity=".7" stroke-width=".8"/>';
+      for (var j = 0; j < 3; j++) s += '<rect x="' + (10 + j * 11.5) + '" y="60" width="9" height="5" rx="1.5" fill="' + (j < Lv ? '#ffd24a' : '#4a3d28') + '"/>';
     }
     if (k && c.job && c.job.kind === 'b' && c.job.key === k) s += '<text x="27" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" stroke="#000" stroke-width=".7" paint-order="stroke" font-family="PT Sans,sans-serif" data-t="job:' + c.id + '"></text>';
     if (dl && dl.type !== 'hall' && dl.n === n) s += '<rect x="-1" y="0" width="56" height="64" rx="5" fill="none" stroke="#fff" stroke-width="3.5"/>';
