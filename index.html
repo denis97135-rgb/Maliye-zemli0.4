@@ -191,6 +191,12 @@ svg .hl, .slot.hl { outline: none; filter: drop-shadow(0 0 4px #ffd24a) drop-sha
 .diff button { flex: 1; min-height: 40px; background: var(--bg); border: 0; border-left: 1px solid var(--line); cursor: pointer; font-weight: 700; }
 .diff button:first-child { border-left: 0; }
 .diff button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.rm { margin: 12px 0 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.rm h3 { margin: 0 0 4px; }
+.rm-hint, .rm-st { margin: 4px 0 8px; font-size: 0.85rem; color: var(--muted); }
+.rm-st.go { color: var(--win, #6c6); font-weight: 600; }
+.rm-races { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.rm-races .btn { padding-left: 4px; padding-right: 4px; }
 .chip { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; min-width: 0; min-height: 50px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 7px; align-items: center; }
 .chip .ri { grid-row: 1 / span 2; align-self: center; }
 .chip .v, .chip .s { grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: clip; }
@@ -744,6 +750,13 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <h2 id="over-title"></h2>
     <p id="over-text"></p>
     <p id="over-chron" class="chron" hidden></p>
+    <div id="rm" class="rm" hidden>
+      <h3>Реванш</h3>
+      <p class="rm-hint">Выберите расу на следующую партию. Она начнётся, когда реванш нажмёте оба.</p>
+      <div class="rm-races" id="rm-races"></div>
+      <button class="btn primary wide" id="rm-go" type="button">Реванш</button>
+      <p class="rm-st" id="rm-st"></p>
+    </div>
     <div id="over-stats"></div>
     <button class="btn primary wide" id="o-next" type="button" hidden>Следующая миссия</button>
     <button class="btn wide" id="o-retry" type="button" hidden>Повторить миссию</button>
@@ -4029,6 +4042,7 @@ function netClose() {
   net.closing = true;
   try { if (net.conn) net.conn.close(); } catch (e) {}
   try { if (net.peer) net.peer.destroy(); } catch (e) {}
+  net.rmMe = null; net.rmFoe = null; net.rmPick = null;
   net.role = null; net.peer = null; net.conn = null; net.inGame = false; net.lost = false; net.away = false; net.evq = []; net.needTerrain = true;
   document.body.classList.remove('pvp');
   $('lobby').hidden = true; $('join').hidden = true; netBar('');
@@ -4037,6 +4051,7 @@ function netClose() {
 function enterGame(msg) {
   try { localStorage.setItem('mz3-names', JSON.stringify(NAME_AVOID)); } catch (e) {}
   ui.flags = {}; ui.sent = 0; ui.seen = {}; document.body.classList.toggle('notop', hideTop());
+  net.rmMe = null; net.rmFoe = null; net.rmPick = null;
   G.armies.forEach(function (a) { ui.seen[a.id] = 1; }); G.bosses.forEach(function (b) { ui.seen['b' + b.id] = 1; });
   selectCell(ownCities(G, 'p')[0].cell); ui.tab = 'build'; ui.frac = 1; ui.log = []; ui.running = true; ui.last = Date.now(); ui.shownOver = false;
   if (G.pvp) { ui.speed = G.spd === undefined ? 1 : G.spd; document.body.classList.add('pvp'); } else document.body.classList.remove('pvp');
@@ -4098,12 +4113,41 @@ function netHostConn(c) {
 function netHostMsg(m) {
   if (m.t === 'hello') {
     if (!RACES[m.race]) return;
-    if (!G || !G.pvp) {
+    /* a finished match left in memory is not one to rejoin: a friend's hello after it starts a fresh game */
+    if (!G || !G.pvp || G.over) {
       G = newGame(net.hostRace, m.race, 'pvp', 'duel', undefined, ui.obj === 'cit'); G.pvp = true; G.spd = 1; G.vote = null; net.away = false; net.needTerrain = true; net.evq = []; net.lastSnap = 0;
       enterGame(G.cit ? 'Партия с другом: кто первым возьмёт штурмом Цитадель тьмы в центре карты (C3), тот победил. Столицы разрушить нельзя.' : 'Партия с другом началась. Чтобы победить, разрушьте все города друга, а затем его столицу.');
     } else { net.needTerrain = true; net.lastSnap = 0; netAway(false); }
   } else if (m.t === 'cmd') netCmd(m);
   else if (m.t === 'spd') { pvpSpeed(G, 'e', m.to); net.lastSnap = 0; }
+  else if (m.t === 'rm' && RACES[m.race] && G && G.pvp && G.over) { net.rmFoe = m.race; rmTry(); }
+}
+/* rematch after a match with a friend: both pick a race and press, then the host starts a new game over the same connection */
+function rmShow() {
+  var box = $('rm'), on = !!(G && G.pvp && G.over && net.role && net.conn && net.conn.open && !(net.role === 'host' && net.away));
+  box.hidden = !on; if (!on) return;
+  if (!net.rmPick) net.rmPick = G.races.p.id;
+  $('rm-races').innerHTML = Object.keys(RACES).map(function (r) {
+    return '<button class="btn sm' + (net.rmPick === r ? ' primary' : '') + '" type="button" data-rm="' + r + '">' + RACES[r].name + '</button>';
+  }).join('');
+  var me = net.rmMe, foe = net.rmFoe, st = $('rm-st');
+  $('rm-go').textContent = me ? (me === net.rmPick ? 'Ждём друга…' : 'Сменить расу') : 'Реванш';
+  $('rm-go').disabled = !!me && me === net.rmPick;
+  st.className = 'rm-st' + (foe ? ' go' : '');
+  st.textContent = foe ? 'Друг готов к реваншу: ' + RACES[foe].name + '.' + (me ? '' : ' Нажмите «Реванш», чтобы начать.') : me ? 'Вы готовы: ' + RACES[me].name + '. Ждём, когда друг нажмёт «Реванш».' : '';
+}
+function rmPress() {
+  if (!G || !G.pvp || !G.over || !net.conn || !net.conn.open) return;
+  net.rmMe = net.rmPick;
+  netSend({ t: 'rm', race: net.rmMe });
+  if (net.role === 'host') rmTry(); else rmShow();
+}
+function rmTry() {
+  if (net.role !== 'host' || !net.rmMe || !net.rmFoe || !G || !G.over) { rmShow(); return; }
+  var cit = !!G.cit;
+  G = newGame(net.rmMe, net.rmFoe, 'pvp', 'duel', undefined, cit); G.pvp = true; G.spd = 1; G.vote = null;
+  net.hostRace = net.rmMe; net.away = false; net.needTerrain = true; net.evq = []; net.lastSnap = 0;
+  enterGame(cit ? 'Реванш: кто первым возьмёт штурмом Цитадель тьмы в центре карты (C3), тот победил.' : 'Реванш начался. Чтобы победить, разрушьте все города друга, а затем его столицу.');
 }
 /* guest */
 function netJoin(hostId, race, again) {
@@ -4155,8 +4199,11 @@ function netGuestMsg(m) {
   if (!m) return;
   net.lastIn = Date.now();
   if (m.t === 'busy') { net.closing = true; $('join-st').textContent = 'В этой партии уже играют двое.'; try { net.peer.destroy(); } catch (e) {} net.closing = false; return; }
+  if (m.t === 'rm') { if (RACES[m.race] && G && G.over) { net.rmFoe = m.race; rmShow(); } return; }
   if (m.t !== 'snap' || !m.d) return;
+  var wasOver = !!(G && G.pvp && G.over);
   netApply(m.d);
+  if (net.inGame && wasOver && !G.over) { enterGame('Реванш начался. Чтобы победить, разрушьте все города друга, а затем его столицу.'); return; }
   if (!net.inGame) { net.inGame = true; net.lost = false; netBar(''); enterGame('Вы в партии с другом. Чтобы победить, разрушьте все города друга, а затем его столицу.'); }
   else if (net.lost) { net.lost = false; netBar(''); ui.last = Date.now(); }
 }
@@ -4165,6 +4212,11 @@ function netLost() {
   net.lost = true; netBar('Связь с другом потеряна.', true);
 }
 function netWatch(now) {
+  /* the rematch box follows the connection: it disappears if the friend leaves */
+  if (G && G.pvp && G.over && net.role && !$('over').hidden && now - (net.rmChk || 0) > 1000) {
+    net.rmChk = now; var vis = !$('rm').hidden, can = !!(net.conn && net.conn.open && !(net.role === 'host' && net.away));
+    if (vis !== can) rmShow();
+  }
   if (net.role === 'host' && net.conn && G && G.pvp) {
     if (!net.away && now - net.lastIn > 12000) netAway(true);
     if (net.conn.open && !net.away && now - net.lastSnap > 250) { net.lastSnap = now; netSend({ t: 'snap', d: netSnap() }); }
@@ -4367,6 +4419,7 @@ function showOver() {
   $('over-chron').textContent = mi ? ((win ? mi.chron : mi.lose) || '') : ''; $('over-chron').hidden = !$('over-chron').textContent;
   $('over-text').textContent = d + ' Прошло ' + mmss(G.t) + ' игрового времени.' + (stars ? ' Звёзды: ' + '★★★'.slice(0, stars) + '☆☆☆'.slice(0, 3 - stars) : '');
   var os = $('over-stats'); if (os) { try { os.innerHTML = statsTable(); } catch (e) { os.innerHTML = ''; } }
+  rmShow();
   $('over').hidden = false;
 }
 
@@ -4643,6 +4696,8 @@ $('cont').addEventListener('click', function () {
   hideAllMenus(); $('over').hidden = true; $('market').hidden = true;
   render();
 });
+$('rm-races').addEventListener('click', function (e) { var b = e.target.closest('[data-rm]'); if (!b) return; net.rmPick = b.getAttribute('data-rm'); rmShow(); });
+$('rm-go').addEventListener('click', rmPress);
 $('again').addEventListener('click', function () { $('over').hidden = true; netClose(); showStart(); });
 document.querySelectorAll('[data-race]').forEach(function (b) {
   b.addEventListener('click', function () { if (ui.play === 'pvp') netHost(b.getAttribute('data-race')); else startGame(b.getAttribute('data-race')); });
