@@ -547,6 +547,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Города всех четырёх рас получили рисованные фоны: зелёные луга людей, рыжая степь орков, эльфийский луг и пепельные земли драконидов.</li>
+        <li>Эльфийские крепости и стены оплетает лоза, а у крепости 3-го уровня появился балкон.</li>
         <li>Стена теперь окружает город и не занимает место под здания: значок щита в углу города или пункт «Стена» в крепости.</li>
         <li>Кампания на карте Малых земель: миссии выбираются прямо на ней, пройденный путь отмечен звёздами.</li>
         <li>Игра отправляет анонимную статистику партий (длительность, режим, итог), чтобы улучшать баланс. Отключается в настройках.</li>
@@ -2333,7 +2335,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '6.6';
+var NEWS_VER = '6.7';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -2623,7 +2625,7 @@ function bDetail(k, L) {
   return s;
 }
 /* painted city backdrops per race (3:2 pictures); a race without one keeps the drawn ground */
-var CITY_BG = { human: 'city-human.webp', orc: 'city-orc.webp', elf: 'city-elf.webp' };
+var CITY_BG = { human: 'city-human.webp', orc: 'city-orc.webp', elf: 'city-elf.webp', dracon: 'city-dracon.webp' };
 function miniSvg(c) {
   var rid = G.races[c.side].id, orc = rid === 'orc', elf = rid === 'elf', dr = rid === 'dracon', pc = SIDEPC[c.side], tk = G.terrain[c.cell];
   var pres = BKEYS.filter(function (k) { return c.b[k] > 0; });
