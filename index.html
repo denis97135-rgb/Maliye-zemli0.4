@@ -449,6 +449,14 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 .overlay { overscroll-behavior: contain; }
+/* menus: blurred world map behind the window */
+.overlay.mbg { isolation: isolate; background: transparent; }
+.overlay.mbg::before { content: ""; position: fixed; inset: -20px; z-index: -1; background: #0b0e13 url(campaign-map.webp) center / cover; filter: blur(3px) brightness(.62) saturate(.95); }
+.overlay.mbg .sheet:not(.campsheet) { background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#camp .campsheet { background: transparent; }
+/* in game: blurred piece of the world map with the player's race lands (raceBg) */
+body.rbg::after { content: ""; position: fixed; inset: 0; z-index: -1; background: url(campaign-map.webp) no-repeat; background-size: var(--rbs); background-position: var(--rbp); filter: blur(4px) brightness(.6); }
+body.rbg .stick { background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 #fb-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 120px; font: inherit; color: var(--fg); background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 #fb-text:focus { outline: none; border-color: var(--accent); }
 .sheet p.fb-info { font-size: 0.82rem; }
@@ -537,7 +545,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 
 <div class="dlg" id="dlg" role="dialog" aria-label="Город" hidden></div>
 
-<div class="overlay" id="menu">
+<div class="overlay mbg" id="menu">
   <div class="sheet">
     <h2>Малые земли</h2>
     <p>Стратегия на пять на пять клеток: стройте, набирайте воинов и отбивайтесь от полководцев.</p>
@@ -575,7 +583,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
-<div class="overlay" id="sett" hidden>
+<div class="overlay mbg" id="sett" hidden>
   <div class="sheet">
     <div class="xrow"><h2>Настройки</h2><button class="btn sm" id="sett-close" type="button">Закрыть</button></div>
     <div class="races">
@@ -590,7 +598,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
-<div class="overlay" id="camp" hidden>
+<div class="overlay mbg" id="camp" hidden>
   <div class="sheet campsheet">
     <div class="xrow"><h2>Кампания</h2><span class="cprog" id="camp-prog"></span><button class="btn sm" id="camp-close" type="button">В меню</button></div>
     <div class="cmap" id="camp-map"><img id="cmap-img" src="campaign-map.webp" alt="Карта Малых земель"><svg class="cpath" id="cmap-path" aria-hidden="true"></svg><div id="cmap-pins"></div></div>
@@ -599,7 +607,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
-<div class="overlay" id="brief" hidden>
+<div class="overlay mbg" id="brief" hidden>
   <div class="sheet">
     <div class="xrow"><h2 id="br-title"></h2><button class="linkbtn" id="br-back" type="button">К карте</button></div>
     <p id="br-story"></p>
@@ -610,7 +618,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
-<div class="overlay" id="obj" hidden>
+<div class="overlay mbg" id="obj" hidden>
   <div class="sheet">
     <div class="xrow"><h2>Быстрая игра</h2><button class="linkbtn" id="obj-menu" type="button">В меню</button></div>
     <p>Выберите цель партии. Затем выберите число игроков и расу.</p>
@@ -627,7 +635,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
-<div class="overlay" id="modes" hidden>
+<div class="overlay mbg" id="modes" hidden>
   <div class="sheet">
     <h2>Малые земли</h2>
     <div class="xrow"><p style="margin:0">Выберите число игроков.</p><button class="linkbtn" id="back-obj" type="button">Сменить цель</button></div>
@@ -654,7 +662,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
 
 <div class="netmsg" id="netmsg" hidden><span id="netmsg-t"></span><button class="btn" id="netmsg-b" type="button" hidden>Переподключиться</button></div>
 
-<div class="overlay" id="lobby" hidden>
+<div class="overlay mbg" id="lobby" hidden>
   <div class="sheet">
     <h2>Игра с другом</h2>
     <p id="lobby-st">Готовим ссылку…</p>
@@ -665,7 +673,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
-<div class="overlay" id="join" hidden>
+<div class="overlay mbg" id="join" hidden>
   <div class="sheet">
     <h2>Вас зовут в игру</h2>
     <p id="join-st">Друг приглашает вас на партию 1 × 1 «Малые земли». Выберите расу.</p>
@@ -679,7 +687,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
-<div class="overlay" id="start" hidden>
+<div class="overlay mbg" id="start" hidden>
   <div class="sheet">
     <h2>Малые земли</h2>
     <p>Небольшая стратегия на одного: развивайте город, грабьте логова и уничтожьте города врага, а затем и его столицу раньше, чем он сделает то же с вами.</p>
@@ -715,7 +723,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
-<div class="overlay" id="fb" hidden>
+<div class="overlay mbg" id="fb" hidden>
   <div class="sheet">
     <div class="xrow"><h2>Отзыв</h2><button class="btn sm" id="fb-close" type="button">Закрыть</button></div>
     <p>Что понравилось, что мешает, где непонятно или слишком сложно, какие есть идеи. Пишите как есть, любая мелочь пригодится.</p>
@@ -726,7 +734,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   </div>
 </div>
 
-<div class="overlay" id="ach" hidden>
+<div class="overlay mbg" id="ach" hidden>
   <div class="sheet">
     <div class="xrow"><h2>Награды</h2><button class="btn sm" id="ach-close" type="button">Закрыть</button></div>
     <div id="ach-body"></div>
@@ -3596,7 +3604,20 @@ function renderMarket() {
   }
   $('market-body').innerHTML = h;
 }
+/* race lands on campaign-map.webp (1672×941): x1, y1, x2, y2 */
+var RACE_LANDS = { human: [380, 250, 740, 560], orc: [980, 260, 1320, 570], elf: [560, 590, 1110, 800], dracon: [580, 85, 1160, 280] };
+function raceBg() {
+  var r = G && G.races && G.races.p && G.races.p.id, R = RACE_LANDS[r], b = document.body;
+  if (!R) { b.classList.remove('rbg'); ui.rbg = null; return; }
+  var W = innerWidth, H = innerHeight, key = r + W + 'x' + H;
+  if (ui.rbg === key) return;
+  var s = Math.max(W / (R[2] - R[0]), H / (R[3] - R[1])), cx = (R[0] + R[2]) / 2, cy = (R[1] + R[3]) / 2;
+  b.style.setProperty('--rbs', Math.round(1672 * s) + 'px ' + Math.round(941 * s) + 'px');
+  b.style.setProperty('--rbp', Math.round(W / 2 - cx * s) + 'px ' + Math.round(H / 2 - cy * s) + 'px');
+  b.classList.add('rbg'); ui.rbg = key;
+}
 function render() {
+  raceBg();
   renderRes(); renderLegend(); renderBoard(); renderPanel(); renderDialog(); renderMarches(); renderLog(); renderHint(); renderFx(); updDyn(); if (!$('hero').hidden) renderHeroWin();
   ui.dirty = false; ui.lastFull = Date.now();
 }
