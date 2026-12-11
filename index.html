@@ -136,6 +136,9 @@ body.notop #menub { display: inline-flex; align-items: center; }
 .cgrid .btn { min-height: 44px; font-size: 0.85rem; }
 .cgrid .btn.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .cgrid .sec { grid-column: 1 / -1; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+.inst { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 34px 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.inst > div { flex: 1; display: flex; flex-direction: column; gap: 2px; } .inst span { font-size: .85rem; color: var(--muted); }
+.inst-x { position: absolute; top: 2px; right: 4px; border: 0; background: none; color: var(--muted); font-size: 1.3rem; line-height: 1; padding: 4px 6px; cursor: pointer; }
 .menurow { display: flex; gap: 10px; } .menurow .btn { flex: 1; }
 .brbox { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .brbox ul { margin: 0; padding-left: 18px; color: var(--muted); }
@@ -558,6 +561,7 @@ body.rbg .stick { background: color-mix(in srgb, var(--bg) 55%, transparent); -w
     <h2>Малые земли</h2>
     <p>Стратегия на пять на пять клеток: стройте, набирайте воинов и отбивайтесь от полководцев.</p>
     <button class="btn wide primary" id="cont" type="button" hidden>Продолжить сохранённую партию</button>
+    <div class="inst" id="inst" hidden><div><strong>Установить приложение</strong><span id="inst-t">Игра откроется со значка на весь экран и будет работать без интернета.</span></div><button class="btn primary" id="inst-go" type="button">Установить</button><button class="inst-x" id="inst-x" type="button" aria-label="Не сейчас">×</button></div>
     <div class="races">
       <button class="race" type="button" id="m-camp"><strong>Кампания</strong><span id="m-camp-s">10 миссий: обучение, путь к Цитадели и поход за Копьём.</span></button>
       <button class="race" type="button" id="m-quick"><strong>Быстрая игра</strong><span>Против ботов: цель, число игроков, раса и сложность на ваш выбор.</span></button>
@@ -4641,7 +4645,21 @@ function campLv() { var l = campLoad().lv; return l === 'lo' || l === 'hi' ? l :
 function campSetLv(l) { var d = campLoad(); d.lv = l; try { localStorage.setItem(CAMP_KEY, JSON.stringify(d)); } catch (e) {} }
 function campOpen(i) { return i === 0 || !!campLoad().done[MISSIONS[i - 1].id]; }
 function hideAllMenus() { ['start', 'modes', 'obj', 'menu', 'camp', 'brief', 'sett', 'ach', 'join', 'lobby', 'cheat', 'hero'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; }); }
+/* install offer: Chrome fires beforeinstallprompt only when the app is not installed; iOS Safari gets a how-to instead */
+var instEv = null;
+function isApp() { try { return matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!navigator.standalone; } catch (e) { return false; } }
+function instIOS() { var u = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(u) && !/CriOS|FxiOS/.test(u); }
+function instShow() {
+  var box = $('inst'); if (!box) return;
+  var later = 0; try { later = +localStorage.getItem('mz3-inst-later') || 0; } catch (e) {}
+  var ok = !isApp() && Date.now() > later && (instEv || instIOS());
+  box.hidden = !ok;
+  if (ok && !instEv) { $('inst-t').textContent = 'Нажмите «Поделиться» внизу Safari, затем «На экран „Домой“».'; $('inst-go').hidden = true; }
+}
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); instEv = e; instShow(); });
+window.addEventListener('appinstalled', function () { instEv = null; $('inst').hidden = true; });
 function renderMenu() {
+  instShow();
   var d = campLoad(), n = MISSIONS.filter(function (m) { return d.done[m.id]; }).length;
   $('m-camp-s').textContent = n ? 'Пройдено ' + n + ' из ' + MISSIONS.length + '. Продолжить путь к Цитадели.' : '10 миссий: начните с короткого обучения.';
   $('cont').hidden = !loadSave();
@@ -4723,6 +4741,12 @@ $('m-pvp').addEventListener('click', function () { quickPlay(true); });
 $('obj-menu').addEventListener('click', function () { showStart(); });
 $('m-camp').addEventListener('click', function () { hideAllMenus(); renderCamp(); $('camp').hidden = false; });
 $('camp-lv').addEventListener('click', function (e) { var b = e.target.closest('[data-lv]'); if (b) { campSetLv(b.getAttribute('data-lv')); renderCamp(); } });
+$('inst-go').addEventListener('click', function () {
+  if (!instEv) return;
+  var e = instEv; instEv = null; e.prompt();
+  (e.userChoice || Promise.resolve({})).then(function () { instShow(); });
+});
+$('inst-x').addEventListener('click', function () { try { localStorage.setItem('mz3-inst-later', Date.now() + 3 * 864e5); } catch (e) {} $('inst').hidden = true; });
 $('camp-close').addEventListener('click', function () { showStart(); });
 $('camp-list').addEventListener('click', function (e) { var b = e.target.closest('[data-mis]'); if (b && !b.disabled) showBrief(parseInt(b.getAttribute('data-mis'), 10)); });
 $('cmap-pins').addEventListener('click', function (e) { var b = e.target.closest('[data-mis]'); if (b && !b.disabled) showBrief(parseInt(b.getAttribute('data-mis'), 10)); });
