@@ -832,7 +832,7 @@ var HOLDS = {
   tunnel: { name: 'Штольня',        res: 'i', rate: 1.1, mul: 0.65 }
 };
 var HKEYS = ['gold', 'lumber', 'tunnel'];
-var DIFFS = { pvp: { name: 'PvP', boss: 1, inc: 1, think: 2, start: 300, margin: 1.3 }, easy: { name: 'Лёгкий', boss: 0.7, inc: 0.9, think: 3, start: 480, margin: 2.0 }, normal: { name: 'Обычный', boss: 0.9, inc: 1.1, think: 2, start: 300, margin: 1.3 }, hard: { name: 'Тяжёлый', boss: 1.0, inc: 1.3, think: 1.5, start: 240, margin: 1.2 } };
+var DIFFS = { pvp: { name: 'PvP', boss: 1, inc: 1, think: 2, start: 300, margin: 1.3 }, easy: { name: 'Лёгкий', boss: 0.9, inc: 0.9, think: 3, start: 480, margin: 2.0 }, normal: { name: 'Обычный', boss: 1.0, inc: 1.1, think: 2, start: 300, margin: 1.3 }, hard: { name: 'Тяжёлый', boss: 1.1, inc: 1.3, think: 1.5, start: 240, margin: 1.2 } };
 var HERO_XP = [0, 50, 130, 250, 420];
 var BOSS_MULT = 2.0, BOSS_SPC = 30;
 /* every warlord of a wave marches the same time, so all sides are hit at once; far ones just walk faster */
@@ -2022,10 +2022,11 @@ function bossPos(b) {
 }
 function bossFor(g, side) { for (var i = 0; i < g.bosses.length; i++) if (g.bosses[i].side === side && !g.bosses[i].dead) return g.bosses[i]; return null; }
 function capDefense(g, cap) { return calc(g, { side: other(cap.side), u: emptyU(), hero: false, nosiege: true }, { city: cap }).d; }
+/* warlords marching on the player scale with difficulty (DIFFS.boss); bots always face full strength */
 /* from the 5th wave on the neutral warlords are stronger by BOSS_LATE.mul */
 var BOSS_LATE = { from: 5, mul: 1.15, step: 0.13 };
 function bossLate(w) { return w >= BOSS_LATE.from ? BOSS_LATE.mul + BOSS_LATE.step * (w - BOSS_LATE.from) : 1; }
-function bossPower(g, t, side, wave) { return (29 + 0.12 * t) * (side !== 'p' ? DIFFS[g.diffId].boss : 1) * bossLate(wave || g.bossWave); }
+function bossPower(g, t, side, wave) { return (29 + 0.12 * t) * (side === 'p' ? DIFFS[g.diffId].boss : 1) * bossLate(wave || g.bossWave); }
 function spawnBosses(g, only) {
   g.bossWave++;
   g.sides.forEach(function (side, k) {
