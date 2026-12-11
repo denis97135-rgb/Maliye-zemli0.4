@@ -422,6 +422,8 @@ body.dlg-open { padding-bottom: 55vh; }
 .btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
 .seg button { flex: 1; min-height: 38px; background: var(--bg); border: 0; border-left: 1px solid var(--line); cursor: pointer; font-weight: 700; }
+.camp-lvrow { gap: 10px; margin: 0 0 8px; }
+.camp-lvrow .seg { flex: 1; }
 .seg button:first-child { border-left: 0; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .send { border-top: 1px solid var(--line); padding-top: 9px; display: flex; flex-direction: column; gap: 6px; }
@@ -592,6 +594,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   <div class="sheet campsheet">
     <div class="xrow"><h2>Кампания</h2><span class="cprog" id="camp-prog"></span><button class="btn sm" id="camp-close" type="button">В меню</button></div>
     <div class="cmap" id="camp-map"><img id="cmap-img" src="campaign-map.webp" alt="Карта Малых земель"><svg class="cpath" id="cmap-path" aria-hidden="true"></svg><div id="cmap-pins"></div></div>
+    <div class="xrow camp-lvrow"><span class="small muted">Сложность</span><div class="seg" id="camp-lv" role="group" aria-label="Сложность кампании"></div></div>
     <details id="camp-lbox"><summary>Миссии списком</summary><div class="races" id="camp-list"></div></details>
   </div>
 </div>
@@ -833,6 +836,16 @@ var HOLDS = {
 };
 var HKEYS = ['gold', 'lumber', 'tunnel'];
 var DIFFS = { pvp: { name: 'PvP', boss: 1, inc: 1, think: 2, start: 300, margin: 1.3 }, easy: { name: 'Лёгкий', boss: 0.9, inc: 0.9, think: 3, start: 480, margin: 2.0 }, normal: { name: 'Обычный', boss: 1.0, inc: 1.1, think: 2, start: 300, margin: 1.3 }, hard: { name: 'Тяжёлый', boss: 1.1, inc: 1.3, think: 1.5, start: 240, margin: 1.2 } };
+/* campaign difficulty: one switch for every mission, shifts each mission's own level (DIFFS[m.diff + '_lo' | '_hi']) */
+var CAMP_LV = { lo: { name: 'Лёгкая', inc: 0.85, think: 1.25, boss: 0.9 }, normal: { name: 'Обычная' }, hi: { name: 'Сложная', inc: 1.15, think: 0.85, boss: 1.1 } };
+['easy', 'normal', 'hard'].forEach(function (k) {
+  ['lo', 'hi'].forEach(function (l) {
+    var b = DIFFS[k], m = CAMP_LV[l], d = {};
+    for (var f in b) d[f] = b[f];
+    d.inc = b.inc * m.inc; d.think = b.think * m.think; d.boss = b.boss * m.boss;
+    DIFFS[k + '_' + l] = d;
+  });
+});
 var HERO_XP = [0, 50, 130, 250, 420];
 var BOSS_MULT = 2.0, BOSS_SPC = 30;
 /* every warlord of a wave marches the same time, so all sides are hit at once; far ones just walk faster */
@@ -3509,8 +3522,10 @@ function panelTarget(i) {
     h += '<div class="send"><div class="xrow"><b>' + esc(c.name) + '</b><span class="muted small">путь ' + Math.round(d * SPC * (useH ? heroSpeed(G, 'p') : 1)) + ' с</span></div>';
     var rest = 0;
     c.rest.forEach(function (r) { rest += tot(r.u); });
-    if (n < 1) h += '<p class="muted small">Нет свободных войск' + (rest ? ' (отдыхают ' + rest + ')' : '') + '.</p>';
+    var restTxt = c.rest.slice().sort(function (a, b) { return a.left - b.left; }).map(function (r) { return tot(r.u) + ' через ' + secs(r.left); }).join(', ');
+    if (n < 1) h += '<p class="muted small">Нет свободных войск.' + (rest ? ' Отдыхают ' + rest + ', вернутся в строй: ' + restTxt + '.' : '') + '</p>';
     else {
+      if (rest) h += '<p class="small muted">Ещё отдыхают ' + rest + ' воинов, вернутся в строй: ' + restTxt + '.</p>';
       var r = calc(G, { side: 'p', u: u, hero: useH }, def);
       h += '<p class="small">Идут: ' + uIcons(u) + ' (' + unitLine('p', u) + '). Сила атаки ' + fmt1(r.a) + ' против ' + fmt1(r.d) + '. ' +
         (r.win ? '<span class="win">Победа, вернётся около ' + tot(scaleU(u, r.ratio)) + '.</span>' : '<span class="lose">Поражение, армия погибнет.</span>') + '</p>';
@@ -4583,6 +4598,8 @@ function campDone(i, stars) {
   if (!d.done[id] || d.done[id] < stars) d.done[id] = stars;
   try { localStorage.setItem(CAMP_KEY, JSON.stringify(d)); } catch (e) {}
 }
+function campLv() { var l = campLoad().lv; return l === 'lo' || l === 'hi' ? l : 'normal'; }
+function campSetLv(l) { var d = campLoad(); d.lv = l; try { localStorage.setItem(CAMP_KEY, JSON.stringify(d)); } catch (e) {} }
 function campOpen(i) { return i === 0 || !!campLoad().done[MISSIONS[i - 1].id]; }
 function hideAllMenus() { ['start', 'modes', 'obj', 'menu', 'camp', 'brief', 'sett', 'ach', 'join', 'lobby', 'cheat', 'hero'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; }); }
 function renderMenu() {
@@ -4598,6 +4615,8 @@ function renderCamp() {
       (st ? '<span class="stars">' + '★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st) + '</span>' : '') + '</div></button>';
   });
   $('camp-list').innerHTML = h;
+  var lv = campLv();
+  $('camp-lv').innerHTML = ['lo', 'normal', 'hi'].map(function (l) { return '<button type="button" data-lv="' + l + '" aria-pressed="' + (l === lv) + '">' + CAMP_LV[l].name + '</button>'; }).join('');
   renderCampMap();
 }
 /* mission pins on campaign-map.webp (1672×941); the portrait crop shows x 330..1390, y 110..860 */
@@ -4630,14 +4649,15 @@ function renderCampMap() {
 function showBrief(i) {
   var m = MISSIONS[i]; ui.mis = i;
   $('br-title').textContent = (i + 1) + '. ' + m.name; $('br-story').textContent = m.story; $('br-goal').textContent = m.goalText;
-  $('br-race').textContent = HEROES[m.opts.hero].name + ' · ' + RACES[m.race].name + (m.foe ? ', против: ' + [m.foe, m.foe2].filter(Boolean).map(function (x) { return RACES[x].name; }).join(' и ') : '');
+  $('br-race').textContent = HEROES[m.opts.hero].name + ' · ' + RACES[m.race].name + (m.foe ? ', против: ' + [m.foe, m.foe2].filter(Boolean).map(function (x) { return RACES[x].name; }).join(' и ') : '') + ' · сложность: ' + CAMP_LV[campLv()].name.toLowerCase();
   $('br-cond').innerHTML = m.cond.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('');
   $('camp').hidden = true; $('brief').hidden = false;
 }
 function startMission(i) {
   netClose();
   var m = MISSIONS[i];
-  G = newGame(m.race, m.foe, m.diff, m.mode, m.foe2, !!m.cit, m);
+  var lv = campLv();
+  G = newGame(m.race, m.foe, m.diff + (lv === 'normal' ? '' : '_' + lv), m.mode, m.foe2, !!m.cit, m);
   enterGame('Миссия ' + (i + 1) + ': ' + m.name + '. ' + m.goalText);
 }
 function renderSett() {
@@ -4663,6 +4683,7 @@ $('m-quick').addEventListener('click', function () { quickPlay(false); });
 $('m-pvp').addEventListener('click', function () { quickPlay(true); });
 $('obj-menu').addEventListener('click', function () { showStart(); });
 $('m-camp').addEventListener('click', function () { hideAllMenus(); renderCamp(); $('camp').hidden = false; });
+$('camp-lv').addEventListener('click', function (e) { var b = e.target.closest('[data-lv]'); if (b) { campSetLv(b.getAttribute('data-lv')); renderCamp(); } });
 $('camp-close').addEventListener('click', function () { showStart(); });
 $('camp-list').addEventListener('click', function (e) { var b = e.target.closest('[data-mis]'); if (b && !b.disabled) showBrief(parseInt(b.getAttribute('data-mis'), 10)); });
 $('cmap-pins').addEventListener('click', function (e) { var b = e.target.closest('[data-mis]'); if (b && !b.disabled) showBrief(parseInt(b.getAttribute('data-mis'), 10)); });
