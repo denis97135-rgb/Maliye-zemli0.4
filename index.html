@@ -1354,6 +1354,15 @@ function mkCity(g, side, cell, cap, ready) {
   g.cities.push(c);
   return c;
 }
+/* tutorial: the marshal sends a supply train at certain steps (once each); keyed by step index, given after a big purchase so the storage cap does not eat it */
+var TUT_GIFT = { 7: { g: 300, w: 400, i: 150 }, 12: { g: 300, w: 300, i: 200 } };
+function tutGift(g, k) {
+  var m = g.mission; if (!m || !TUT_GIFT[k]) return null;
+  m.tutGift = m.tutGift && typeof m.tutGift === 'object' ? m.tutGift : {};
+  if (m.tutGift[k]) return null;
+  m.tutGift[k] = 1; addRes(g, 'p', TUT_GIFT[k]);
+  return TUT_GIFT[k];
+}
 function addLair(g, cell, type, P) {
   var l = { id: g.nid++, cell: cell, type: type, P: P, P0: P };
   g.lairs.push(l);
@@ -1364,10 +1373,10 @@ function mkHero(kind) { var b = []; for (var i = 0; i < BAG_SIZE; i++) b.push(nu
 var MISSIONS = [
   { id: 'tut', name: 'Первые шаги', race: 'human', foe: 'orc', mode: 'duel', diff: 'easy', goal: 'tut', tut: true,
     story: 'Малые земли остались от великого материка, расколотого Старой войной. Здесь три народа и одна заповедь: пока стоят стены, живёт и страна. Старый маршал Хэльвар ведёт вас к карте: «Сначала хозяйство, потом войско, потом поход».',
-    goalText: 'Разорить три логова зверей возле столицы.',
-    cond: ['Враг мирный и не нападает', 'Нейтральных полководцев нет', 'Три логова рядом, каждое сильнее прежнего: первое можно взять сразу, для последнего нужен отстроенный город', 'Подсказки подсвечивают нужные кнопки'],
-    opts: { hero: 'anselm', passive: true, noBoss: true, res: { g: 500, w: 500, i: 150 }, tutP: [4, 22, 60] }, star: { t: 'none' },
-    win: 'Логова разорены. Маршал кивает: «Теперь вы умеете главное. Но звери пришли не сами: что-то гонит их из центра земель».' },
+    goalText: 'Пройти три главы обучения и разорить три логова зверей возле столицы.',
+    cond: ['Враг мирный и не нападает', 'Нейтральных полководцев нет', 'Глава 1: хозяйство и первые воины. Глава 2: улучшение крепости, герой и исследования. Глава 3: кузница, всадники, владение и второй город', 'Последнее логово охраняет босс: за победу герой точно получит предмет', 'Подсказки подсвечивают нужные кнопки, по ходу обучения маршал дважды присылает обоз'],
+    opts: { hero: 'anselm', passive: true, noBoss: true, res: { g: 500, w: 500, i: 150 }, tutP: [4, 22, 50], tutBoss: 0.25 }, star: { t: 'none' },
+    win: 'Логова разорены, а трофей босса уже у героя. Маршал кивает: «Теперь вы умеете главное. Но звери пришли не сами: что-то гонит их из центра земель».' },
   { id: 'watch', name: 'Дозор на границе', race: 'human', foe: 'orc', mode: 'duel', diff: 'easy', goal: 'kill',
     story: 'Орки Грок-Хара тревожат границу, и король ждёт беды. Разведчики принесли из ущелья чёрный чешуйчатый осколок, холодный даже на солнце. Приказ короля прост: разрушить орочью столицу, пока она не собрала войско.',
     goalText: 'Разрушить столицу орков.',
@@ -1463,7 +1472,7 @@ function missionCheck(g) {
     if (m.lastBoss) { g.noBoss = true; if (g.bosses.some(function (b) { return b.side === 'p' && !b.dead; })) return; }
     g.over = { winner: 'p', reason: 'mission', side: 'e' };
   }
-  else if (m.goal === 'tut' && (m.tutLairs ? !g.lairs.some(function (l) { return m.tutLairs.indexOf(l.cell) >= 0; }) : g.stats.p.lairs >= 1)) g.over = { winner: 'p', reason: 'mission', side: 'e' };
+  else if (m.goal === 'tut' && (m.tutV === 2 ? !g.lairs.some(function (l) { return l.tut; }) && (m.tutEq || g.hero.p.st === 'none') : m.tutLairs ? !g.lairs.some(function (l) { return m.tutLairs.indexOf(l.cell) >= 0; }) : g.stats.p.lairs >= 1)) g.over = { winner: 'p', reason: 'mission', side: 'e' };
 }
 function newGame(pr, er, diff, mode, fr, cit, mis) {
   var three = mode === 'ally' || mode === 'ffa', sides = three ? ['p', 'e', 'f'] : ['p', 'e'];
@@ -1509,8 +1518,12 @@ function newGame(pr, er, diff, mode, fr, cit, mis) {
         }
       });
       near.sort(function (a, b) { return dist(a.cell, tc.cell) - dist(b.cell, tc.cell); });
-      near.forEach(function (l, k) { l.P = o.tutP[k]; });
+      near.forEach(function (l, k) { l.P = l.P0 = o.tutP[k]; l.tut = k + 1; });
       g.mission.tutLairs = near.map(function (l) { return l.cell; });
+      g.mission.tutV = 2;
+      /* the last lair is a boss with a fixed, mild hero; its artifact always drops */
+      var lb = near[near.length - 1];
+      if (o.tutBoss && lb) { lb.boss = true; lb.art = true; lb.hero = { lvl: 1, b: 0, def: o.tutBoss, hit: 0 }; }
     }
   }
   return g;
@@ -1844,7 +1857,7 @@ function arrive(g, a) {
       g.lairs.splice(g.lairs.indexOf(lair), 1);
       if (lair.cit) { ev(g, side, (side === 'p' ? 'Вы взяли Цитадель!' : 'Противник взял Цитадель!')); g.over = { winner: side, reason: 'citadel', side: side }; }
       if (a.hero) addXp(g, side, lair.boss ? 8 : 3);
-      if (lair.boss && Math.random() < 0.5) grantArt(g, side);
+      if (lair.boss && (lair.art || Math.random() < 0.5)) grantArt(g, side);
       ev(g, side, who + ' разгромила: ' + nm + '. Добыча: ' + lootText(lt));
       goBack(g, a, a.bx, a.by);
     } else {
@@ -3222,7 +3235,7 @@ function heroBonusTable(L) {
   return '<table class="btab"><thead><tr><th>Бонус</th><th>Герой · ур. ' + L + '</th><th>Предметы</th><th>Итого</th></tr></thead><tbody>' +
     rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + pc(r[1]) + '</td><td>' + (r[2] > 0 ? pc(r[2]) : '—') + '</td><td><b>' + pc(r[1] + r[2]) + '</b></td></tr>'; }).join('') + '</tbody></table>';
 }
-function openHero() { ui.hsel = null; renderHeroWin(); $('hero').hidden = false; }
+function openHero() { if (G && G.mission && G.mission.goal === 'tut' && !G.lairs.some(function (l) { return l.tut; })) G.mission.tutEq = true; ui.hsel = null; renderHeroWin(); $('hero').hidden = false; }
 function heroAct(e) {
   var b = e.target.closest('[data-pos],[data-hact]'); if (!b || !G) return;
   var h = G.hero.p;
@@ -3717,38 +3730,149 @@ function hintText() {
   return '';
 }
 function freeSlotSel(c) { var n = freeSlot(c); return n >= 0 ? '#panel [data-act="slot"][data-n="' + n + '"]' : '.none'; }
+/* ---- tutorial: three chapters, one lair each; steps are hints, the player may do things in any order ---- */
+var TUT_CH = [null, 'Хозяйство', 'Крепость и герой', 'Сильная армия'];
+function tutLairK(k) { for (var i = 0; i < G.lairs.length; i++) if (G.lairs[i].tut === k) return G.lairs[i]; return null; }
 function tutLair(c) {
+  for (var k = 1; k <= 3; k++) { var l = tutLairK(k); if (l) return l; }
   var best = null, tl = G.mission && G.mission.tutLairs;
   if (tl) { for (var i = 0; i < tl.length; i++) { var l0 = lairAt(G, tl[i]); if (l0) return l0; } return null; }
   G.lairs.forEach(function (l) { if (l.type === 'den' && (!best || dist(l.cell, c.cell) < dist(best.cell, c.cell))) best = l; });
   return best;
 }
+function tutOut() { return G.armies.some(function (a) { return a.side === 'p'; }); }
+function tutCell(i) { return '.cell[data-i="' + i + '"]'; }
+function tutHall(c, sel, text) {
+  if (ui.sel !== c.cell) return { text: 'Нажмите на свою столицу на карте, чтобы открыть город.', hl: [tutCell(c.cell)] };
+  if (!(ui.dlg && ui.dlg.type === 'hall')) return { text: 'Нажмите на крепость, главное здание в картинке города. ' + text, hl: ['#panel [data-act="hall"]'] };
+  return { text: text, hl: [sel] };
+}
+function tutBuild(k, text) {
+  return { ch: 0, done: function (c) { return c.b[k] > 0; }, view: function (c) {
+    if (c.job && c.job.kind === 'b' && c.job.key === k) return { text: BUILD[k].name + ' строится. Подождите, время можно ускорить кнопкой 4× вверху.', hl: [], wait: true };
+    if (c.job) return { text: 'Сейчас в городе идёт другая стройка. Дождитесь её конца, потом: ' + text, hl: [], wait: true };
+    if (ui.sel !== c.cell) return { text: 'Нажмите на свою столицу на карте, чтобы открыть город.', hl: [tutCell(c.cell)] };
+    return { text: 'Нажмите на пустое место у крепости и выберите «' + BUILD[k].name + '». ' + text, hl: [freeSlotSel(c), '[data-act="build"][data-k="' + k + '"]'] };
+  } };
+}
+function tutCityUp(to, text) {
+  return { done: function (c) { return c.lvl >= to; }, view: function (c) {
+    if (c.job && c.job.kind === 'city') return { text: 'Город растёт до ' + c.job.to + ' уровня. Подождите или ускорьте время 4×.', hl: [], wait: true };
+    if (c.job) return { text: 'Дождитесь конца стройки в городе, потом улучшите город.', hl: [], wait: true };
+    return tutHall(c, '[data-act="cityup"]', text);
+  } };
+}
+function tutLairStep(k) {
+  return { done: function () { return !tutLairK(k); }, view: function (c) {
+    var l = tutLairK(k), hr = G.hero.p;
+    if (!l) return { text: '', hl: [] };
+    if (tutOut()) return { text: 'Армия в пути. Подождите исхода боя, время можно ускорить кнопкой 4×. Добыча придёт, когда армия вернётся домой.', hl: [], wait: true };
+    var withH = heroReady(G, 'p', c), r = calc(G, { side: 'p', u: c.g, hero: withH }, targetDef(G, l.cell)), pre = 'Логово ' + k + ' из 3. ';
+    if (k === 3) pre += 'Здесь сидит босс: у его армии есть герой, и настоящая сила выше показанной. Зато за победу герой точно получит предмет. ';
+    if (!r.win) {
+      var tip = k === 1 ? 'Наберите ещё копейщиков кнопкой «+».' : k === 2 ? 'Наберите ещё воинов и возьмите в поход героя.' : 'Наберите ещё воинов, особенно улучшенных копейщиков и всадников, и возьмите героя.';
+      if (hr.st === 'dead') tip += ' Герой пал: воскресите его в крепости.';
+      return { text: pre + 'Сила логова около ' + Math.round(targetDef(G, l.cell).P) + ', а ваших воинов в городе пока не хватает. ' + tip, hl: ui.sel === c.cell ? ['[data-act="train"][data-u="sp"]'] : [tutCell(c.cell)] };
+    }
+    if (ui.sel !== l.cell) return { text: pre + 'Нажмите на подсвеченное логово на карте.', hl: [tutCell(l.cell)] };
+    if (withH && !ui.hero) return { text: pre + 'Возьмите героя: нажмите «Герой остаётся дома», чтобы он пошёл с армией.', hl: ['[data-act="hero"]'] };
+    return { text: pre + (withH ? 'Герой идёт с армией: он даёт силу атаки, больше добычи и быстрее ведёт войско. ' : '') + 'Отправьте армию кнопкой «В бой · в поход».', hl: ['[data-act="send"]'] };
+  } };
+}
+function tutHold() {
+  var c = capitalOf(G, 'p'), best = null;
+  G.holds.forEach(function (h) { if (h.owner === 'n' && (!best || dist(h.cell, c.cell) < dist(best.cell, c.cell))) best = h; });
+  return best;
+}
+function tutFoundCell(c) {
+  var best = -1;
+  for (var i = 0; i < TOTAL; i++) { var w = foundCheck(G, 'p', i); if ((w === '' || w === 'Не хватает ресурсов') && (best < 0 || dist(i, c.cell) < dist(best, c.cell))) best = i; }
+  return best;
+}
+function tutCv(c) { return c.g.cv > 0 || c.train.indexOf('cv') >= 0 || G.armies.some(function (a) { return a.side === 'p' && a.u.cv > 0; }); }
 var TUT = [
-  { hl: function (c) { return [freeSlotSel(c), '[data-act="build"][data-k="saw"]']; }, text: function (c) { return c.job ? 'Лесопилка строится. Подождите: можно нажать 4× вверху.' : 'Нажмите на пустое место у крепости и выберите «Лесопилка». Дерево нужно для всех построек.'; }, done: function (c) { return c.b.saw > 0; } },
-  { hl: function (c) { return [freeSlotSel(c), '[data-act="build"][data-k="mkt"]']; }, text: function (c) { return c.job ? 'Рынок строится. Подождите немного.' : 'Теперь «Рынок»: он даёт золото и меняет ресурсы.'; }, done: function (c) { return c.b.mkt > 0; } },
-  { hl: function (c) { return [freeSlotSel(c), '[data-act="build"][data-k="barr"]']; }, text: function (c) { return c.job ? 'Казармы строятся. Подождите немного.' : 'И «Казармы»: без них воинов не набрать.'; }, done: function (c) { return c.b.barr > 0; } },
-  { hl: function () { return ['[data-act="train"][data-u="sp"]']; }, text: 'Наберите копейщиков кнопкой «+» в блоке воинов под картинкой города. Они дёшевые и крепкие.', done: function (c) { return c.train.length > 0 || G.stats.p.trained > 0; } },
-  { hl: function (c) { var l = tutLair(c); return l ? ['.cell[data-i="' + l.cell + '"]'] : []; }, text: function (c) { var l = tutLair(c), all = G.mission.tutLairs || [], left = all.filter(function (x) { return lairAt(G, x); }).length, k = all.length - left + 1, pow = tot(c.g); return l ? 'Логово ' + k + ' из ' + all.length + ', сила около ' + Math.round(l.P) + '. Нажмите на подсвеченное логово на карте. ' + (pow > l.P ? 'В городе ' + pow + ' воинов, этого хватит.' : 'В городе ' + pow + ' воинов: сначала наберите больше, постройте кузницу и конюшню, улучшайте казармы.') : ''; }, done: function (c) { var l = tutLair(c); return !!l && ui.sel === l.cell; } },
-  { hl: function () { return ['[data-act="send"]']; }, text: 'Отправьте армию кнопкой «В бой». Добыча приходит, когда армия вернётся домой.', done: function () { return G.armies.some(function (a) { return a.side === 'p'; }); } },
-  { hl: function () { return []; }, text: 'Армия в пути. Подождите её победу, при необходимости ускорьте время кнопкой 4×.', done: function () { return false; } }
+  /* chapter 1 */
+  tutBuild('saw', 'Дерево нужно для всех построек.'),
+  tutBuild('mkt', 'Рынок даёт золото и позволяет менять ресурсы (кнопка «Обмен» вверху).'),
+  tutBuild('mine', 'Шахта даёт железо: оно понадобится для героя, кузницы и всадников.'),
+  tutBuild('barr', 'Без казарм воинов не набрать.'),
+  { done: function (c) { return c.train.length > 0 || G.stats.p.trained > 0; }, view: function (c) {
+    if (ui.sel !== c.cell) return { text: 'Нажмите на свою столицу на карте.', hl: [tutCell(c.cell)] };
+    return { text: 'Наберите копейщиков кнопкой «+» в блоке воинов под картинкой города. Они дешёвые и крепкие.', hl: ['[data-act="train"][data-u="sp"]'] };
+  } },
+  tutLairStep(1),
+  /* chapter 2 */
+  tutCityUp(2, 'Нажмите «Улучшить»: город 2 уровня даёт больше мест под здания, больше золота и открывает кузницу и конюшню.'),
+  tutCityUp(3, 'Улучшите город до 3 уровня: только в таком городе можно нанять героя.'),
+  { done: function () { var h = G.hero.p; return h.st !== 'none' || !!h.job; }, view: function (c) {
+    return tutHall(c, '[data-act="hire"]', 'В блоке «Герой» нажмите «Нанять». Герой ходит в походы с армией, растёт в уровнях и носит предметы.');
+  } },
+  { done: function () { var T = G.tech.p; return !!T.job || TKEYS.some(function (k) { return techLv(G, 'p', k) > 0; }); }, view: function (c) {
+    var h = G.hero.p;
+    return tutHall(c, '[data-act="tech"][data-k="tools"]', (h.job ? 'Пока герой собирается, ' : '') + 'изучите исследование «Инструменты» в блоке «Исследования»: +10% дерева и железа. Исследования действуют на все ваши города, у многих по три уровня.');
+  } },
+  tutLairStep(2),
+  /* chapter 3 */
+  tutBuild('forge', 'Кузница улучшает воинов.'),
+  { done: function () { return G.up.p.sp > 0 || !!G.fjob.p; }, view: function (c) {
+    if (ui.sel !== c.cell) return { text: 'Нажмите на свою столицу на карте.', hl: [tutCell(c.cell)] };
+    ensurePos(c);
+    if (!(ui.dlg && ui.dlg.type === 'slot' && slotKey(c, ui.dlg.n) === 'forge')) return { text: 'Нажмите на кузницу в картинке города.', hl: ['#panel [data-act="slot"][data-n="' + c.pos.forge + '"]'] };
+    return { text: 'Улучшите копейщиков: улучшение сразу действует на всех воинов этого вида, и уже набранных, и новых.', hl: ['[data-act="fup"][data-u="sp"]'] };
+  } },
+  tutBuild('stable', 'В конюшне набирают всадников, самых сильных воинов.'),
+  { done: function (c) { return tutCv(c); }, view: function (c) {
+    if (ui.sel !== c.cell) return { text: 'Нажмите на свою столицу на карте.', hl: [tutCell(c.cell)] };
+    return { text: 'Наберите всадников. Кто кого бьёт: копейщики сильны против всадников, всадники против лучников, лучники против копейщиков.', hl: ['[data-act="train"][data-u="cv"]'] };
+  } },
+  { done: function () { return G.stats.p.holds > 0 || !!ownHold(G, 'p'); }, view: function (c) {
+    var h = tutHold(), pre = 'Владения: рудники, лесозаготовки и штольни на карте. Пока там стоит ваш гарнизон, владение приносит ресурсы. ';
+    if (G.armies.some(function (a) { return a.side === 'p' && a.mode === 'capture'; })) return { text: 'Отряд идёт захватывать владение. Подождите.', hl: [], wait: true };
+    if (!h) return { text: pre + 'Свободных владений сейчас нет, скоро появится новое. Подождите, можно ускорить время 4×.', hl: [], wait: true };
+    var rAll = calc(G, { side: 'p', u: c.g, hero: heroReady(G, 'p', c) }, targetDef(G, h.cell));
+    if (!rAll.win && ui.sel !== h.cell) return { text: pre + 'Охрана владения около ' + Math.round(targetDef(G, h.cell).P) + ', ваших воинов пока мало. ' + (ui.sel === c.cell ? 'Наберите ещё воинов.' : 'Откройте столицу и наберите ещё.'), hl: ui.sel === c.cell ? ['[data-act="train"][data-u="sp"]', '[data-act="train"][data-u="cv"]'] : [tutCell(c.cell)] };
+    if (ui.sel !== h.cell) return { text: pre + 'Нажмите на подсвеченное владение.', hl: [tutCell(h.cell)] };
+    if (ui.mode !== 'capture') return { text: 'Выберите «Захват»: отряд останется во владении гарнизоном. «Грабёж» только забирает добычу.', hl: ['[data-act="mode"][data-v="capture"]'] };
+    var r = calc(G, { side: 'p', u: mulU(c.g, ui.frac), hero: heroReady(G, 'p', c) && ui.hero }, targetDef(G, h.cell));
+    if (!r.win) {
+      if (ui.frac < 1 && calc(G, { side: 'p', u: c.g, hero: heroReady(G, 'p', c) && ui.hero }, targetDef(G, h.cell)).win) return { text: 'Этой доли войск не хватит. Выберите «Все».', hl: ['[data-act="frac"][data-v="1"]'] };
+      return { text: 'Охрана владения около ' + Math.round(targetDef(G, h.cell).P) + ', ваших воинов пока мало. ' + (ui.sel === c.cell ? 'Наберите ещё воинов, потом снова нажмите на владение.' : 'Откройте столицу и наберите ещё.'), hl: ui.sel === c.cell ? ['[data-act="train"][data-u="sp"]', '[data-act="train"][data-u="cv"]'] : [tutCell(c.cell)] };
+    }
+    return { text: 'Сил хватает: прогноз в окне похода показывает «Победа». Отправьте отряд.', hl: ['[data-act="send"]'] };
+  } },
+  { done: function () { return G.cities.some(function (x) { return x.side === 'p' && !x.cap; }); }, view: function (c) {
+    var i = tutFoundCell(c);
+    if (i < 0) return { text: 'Рядом нет места под новый город.', hl: [] };
+    if (ui.sel !== i) return { text: 'Основайте второй город: нажмите на подсвеченную свободную клетку. Город можно ставить не дальше 2 клеток от своего и не вплотную к чужим.', hl: [tutCell(i)] };
+    return { text: 'Нажмите «Основать город». Новый город растёт до 2 уровня, у него свои здания и войска. Всего можно держать ' + MAX_CITIES + ' города.', hl: ['[data-act="found"]'] };
+  } },
+  tutLairStep(3),
+  { done: function () { return !!G.mission.tutEq; }, view: function (c) {
+    return tutHall(c, '[data-act="heroui"]', 'Босс повержен, герой получил предмет. Откройте «Снаряжение» героя: там видно, что надето и какой бонус даёт.');
+  } }
 ];
+[[0, 1], [6, 2], [11, 3]].forEach(function (p) { for (var j = p[0]; j < TUT.length; j++) TUT[j].ch = p[1]; });
 function tutStep() {
-  var cap = capitalOf(G, 'p');
+  var cap = capitalOf(G, 'p'), m = G.mission;
   if (!cap || G.over) return null;
-  if (G.mission.tutStep === undefined) G.mission.tutStep = 0;
-  while (G.mission.tutStep < TUT.length - 1 && TUT[G.mission.tutStep].done(cap)) G.mission.tutStep++;
-  var s = G.mission.tutStep, st = TUT[s];
-  if (s <= 3 && ui.sel !== cap.cell) st = { hl: function (c) { return ['.cell[data-i="' + c.cell + '"]']; }, text: 'Нажмите на свою столицу на карте, чтобы открыть город.' };
-  else if (s >= 4) { var out = G.armies.some(function (a) { return a.side === 'p'; }), tl = tutLair(cap); st = out ? TUT[6] : (tl && ui.sel === tl.cell) ? TUT[5] : TUT[4]; }
-  return { cap: cap, st: st, n: s + 1 };
+  if (m.tutStep === undefined) m.tutStep = 0;
+  while (m.tutStep < TUT.length - 1 && TUT[m.tutStep].done(cap)) m.tutStep++;
+  var s = m.tutStep, st = TUT[s], ch = st.ch;
+  if ((m.tutCh || 1) < ch) { m.tutCh = ch; toast('Глава ' + ch + ': ' + TUT_CH[ch], 'good'); }
+  var gift = tutGift(G, s);
+  if (gift) toast('Маршал прислал обоз: ' + lootText(gift), 'good');
+  var v = st.view(cap);
+  return { cap: cap, v: v, n: s + 1, ch: ch };
 }
 function renderHint() {
-  var el = $('hint'), t, tut = G && G.mission && G.mission.goal === 'tut' && !G.over ? tutStep() : null;
+  var el = $('hint'), t, tut = G && G.mission && G.mission.goal === 'tut' && !G.over && G.mission.tutV === 2 ? tutStep() : null;
   document.querySelectorAll('.hl').forEach(function (x) { x.classList.remove('hl'); });
   if (tut) {
-    t = 'Шаг ' + tut.n + ' из ' + TUT.length + '. ' + (typeof tut.st.text === 'function' ? tut.st.text(tut.cap) : tut.st.text);
-    tut.st.hl(tut.cap).forEach(function (sel) { var f = document.querySelector(sel); if (f) f.classList.add('hl'); });
-    if (tut.cap.job || tut.n === TUT.length) { var sp = document.querySelector('[data-speed="4"]'); if (sp) sp.classList.add('hl'); }
+    var need = false;
+    tut.v.hl.forEach(function (sel) { var f = document.querySelector(sel); if (f) { f.classList.add('hl'); if (f.hasAttribute('data-need')) need = true; } });
+    t = 'Глава ' + tut.ch + ' · ' + TUT_CH[tut.ch] + ' · шаг ' + tut.n + ' из ' + TUT.length + '. ' + tut.v.text;
+    if (need) { t += ' Ресурсов пока не хватает: подождите или обменяйте лишнее на рынке (кнопка «Обмен»).'; var ex = $('exch'); if (ex) ex.classList.add('hl'); }
+    if (tut.v.wait || need) { var sp = document.querySelector('[data-speed="4"]'); if (sp) sp.classList.add('hl'); }
     el.classList.add('tut');
   } else { t = ui.hints ? hintText() : ''; el.classList.remove('tut'); }
   el.hidden = !t;
