@@ -564,6 +564,7 @@ body.rbg .stick { background: color-mix(in srgb, var(--bg) 55%, transparent); -w
     <h2>Малые земли</h2>
     <p>Стратегия на пять на пять клеток: стройте, набирайте воинов и отбивайтесь от полководцев.</p>
     <button class="btn wide primary" id="cont" type="button" hidden>Продолжить сохранённую партию</button>
+    <div class="inst" id="tuttip" hidden><div><strong>Впервые в Малых землях?</strong><span>Пройдите первую миссию кампании, «Первые шаги»: за несколько минут она покажет все механики — хозяйство, крепость, героя, кузницу, владения и бой с боссом.</span></div><button class="btn primary" id="tuttip-go" type="button">Обучение</button><button class="inst-x" id="tuttip-x" type="button" aria-label="Не показывать">×</button></div>
     <div class="inst" id="inst" hidden><div><strong>Установить приложение</strong><span id="inst-t">Игра откроется со значка на весь экран и будет работать без интернета.</span></div><button class="btn primary" id="inst-go" type="button">Установить</button><button class="inst-x" id="inst-x" type="button" aria-label="Не сейчас">×</button></div>
     <div class="races">
       <button class="race" type="button" id="m-camp"><strong>Кампания</strong><span id="m-camp-s">10 миссий: обучение, путь к Цитадели и поход за Копьём.</span></button>
@@ -578,6 +579,7 @@ body.rbg .stick { background: color-mix(in srgb, var(--bg) 55%, transparent); -w
     <details id="news">
       <summary>Что нового</summary>
       <ul>
+        <li>Новое обучение: первая миссия кампании теперь из трёх глав. Она показывает хозяйство, улучшение крепости, найм героя, исследования, кузницу и всадников, захват владения, основание второго города и бой с боссом, за которого герой точно получает предмет. Новичкам главное меню советует начать с неё.</li>
         <li>Исследования с уровнями: «Торговые пути», «Инструменты» и «Кованые доспехи» теперь можно улучшать до 3 уровня. Новые исследования: «Зодчество» ускоряет стройку, «Сборные пункты» увеличивают очередь найма до 50 воинов.</li>
         <li>Города всех четырёх рас получили рисованные фоны: зелёные луга людей, рыжая степь орков, эльфийский луг и пепельные земли драконидов.</li>
         <li>Эльфийские крепости и стены оплетает лоза, а у крепости 3-го уровня появился балкон.</li>
@@ -2431,7 +2433,7 @@ var ICONS = {
   citadel: '<path d="M3 21V10l2.5 2V7L8 9V4l4 3 4-3v5l2.5-2v5l2.5-2v11zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M9 12.5l2 1.4M15 12.5l-2 1.4"/><circle cx="12" cy="9.5" r="1" fill="currentColor"/>'
 };
 var G = null;
-var NEWS_VER = '6.8';
+var NEWS_VER = '6.9';
 var ui = { flags: {}, diff: 'normal', sound: true, hints: true, sent: 0, seen: {}, lastSave: 0, sel: null, tab: 'build', frac: 1, speed: 2, log: [], dirty: true, pressing: false, lastFull: 0, running: false, last: 0, shownOver: false, mode: null, hero: true };
 
 function $(id) { return document.getElementById(id); }
@@ -4836,6 +4838,8 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
 window.addEventListener('appinstalled', function () { instEv = null; $('inst').hidden = true; });
 function renderMenu() {
   instShow();
+  var tipOff = false; try { tipOff = localStorage.getItem('mz3-tut-tip') === '0'; } catch (e) {}
+  $('tuttip').hidden = tipOff || !!campLoad().done.tut;
   var d = campLoad(), n = MISSIONS.filter(function (m) { return d.done[m.id]; }).length;
   $('m-camp-s').textContent = n ? 'Пройдено ' + n + ' из ' + MISSIONS.length + '. Продолжить путь к Цитадели.' : '10 миссий: начните с короткого обучения.';
   $('cont').hidden = !loadSave();
@@ -4915,6 +4919,8 @@ function quickPlay(pvp) {
 $('m-quick').addEventListener('click', function () { quickPlay(false); });
 $('m-pvp').addEventListener('click', function () { quickPlay(true); });
 $('obj-menu').addEventListener('click', function () { showStart(); });
+$('tuttip-go').addEventListener('click', function () { hideAllMenus(); renderCamp(); $('camp').hidden = false; showBrief(0); });
+$('tuttip-x').addEventListener('click', function () { try { localStorage.setItem('mz3-tut-tip', '0'); } catch (e) {} $('tuttip').hidden = true; });
 $('m-camp').addEventListener('click', function () { hideAllMenus(); renderCamp(); $('camp').hidden = false; });
 $('camp-lv').addEventListener('click', function (e) { var b = e.target.closest('[data-lv]'); if (b) { campSetLv(b.getAttribute('data-lv')); renderCamp(); } });
 $('inst-go').addEventListener('click', function () {
